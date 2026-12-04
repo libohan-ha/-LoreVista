@@ -411,7 +411,7 @@ export default function HomePage({ onSelectStory }: Props) {
         onChange={handleImportFile}
       />
       {importProgress && (
-        <div className="fixed inset-x-0 top-4 z-[70] mx-auto w-[calc(100%-32px)] max-w-md rounded-xl border border-gray-700 bg-gray-950/95 p-4 shadow-2xl backdrop-blur">
+        <div className="fixed inset-x-0 top-4 z-[70] mx-auto w-[calc(100%-32px)] max-w-md rounded-none border border-gray-700 bg-gray-950/95 p-4 shadow-2xl backdrop-blur">
           <div className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-100">
             <Loader2 size={16} className="animate-spin text-violet-400" />
             <span>{importProgress.message}</span>
@@ -429,22 +429,22 @@ export default function HomePage({ onSelectStory }: Props) {
       )}
 
       {/* Header */}
-      <header className="border-b border-gray-800 bg-gray-950/80 backdrop-blur-sm sticky top-0 z-10">
+      <header className="border-b-2 border-gray-100 bg-gray-950 sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-violet-600 flex items-center justify-center">
-              <Sparkles size={18} className="text-white" />
+            <div className="w-9 h-9 bg-violet-600 flex items-center justify-center">
+              <Sparkles size={18} className="text-[oklch(97%_0.02_85)]" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight">LoreVista</h1>
+              <h1 className="text-xl font-semibold tracking-tight">LoreVista</h1>
               <p className="text-xs text-gray-500">AI 小说 · 漫画工坊</p>
             </div>
           </div>
           <button
             onClick={() => importFileRef.current?.click()}
             disabled={importingStory}
-            className="ml-auto mr-2 flex items-center gap-2 px-4 py-2.5 bg-gray-800 hover:bg-gray-700
-                       text-gray-200 text-sm font-medium rounded-lg transition-colors disabled:opacity-40"
+            className="ml-auto mr-2 flex items-center gap-2 px-4 py-2.5 border border-gray-100
+                       hover:bg-gray-100 text-gray-100 text-sm font-medium rounded-md transition-colors disabled:opacity-40"
             title="导入整本作品"
           >
             {importingStory ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
@@ -452,8 +452,8 @@ export default function HomePage({ onSelectStory }: Props) {
           </button>
           <button
             onClick={() => setShowNew(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-500
-                       text-white text-sm font-medium rounded-lg transition-colors shadow-lg shadow-violet-900/30"
+            className="flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700
+                       text-[oklch(97%_0.02_85)] text-sm font-bold rounded-md transition-colors"
           >
             <Plus size={16} />
             新建小说
@@ -465,7 +465,7 @@ export default function HomePage({ onSelectStory }: Props) {
       <main className="max-w-6xl mx-auto px-6 py-8">
         {/* New story dialog */}
         {showNew && (
-          <div className="mb-8 bg-gray-900 border border-gray-700 rounded-xl p-6 shadow-2xl">
+          <div className="mb-8 bg-gray-900 border border-gray-700 rounded-none p-6 shadow-2xl">
             <h3 className="text-base font-semibold mb-4 flex items-center gap-2">
               <Plus size={16} className="text-violet-400" />
               创建新小说
@@ -497,7 +497,7 @@ export default function HomePage({ onSelectStory }: Props) {
                 </button>
                 <button
                   onClick={handleCreate}
-                  className="px-5 py-2 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium rounded-lg transition-colors"
+                  className="px-5 py-2 bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] text-sm font-medium rounded-lg transition-colors"
                 >
                   创建
                 </button>
@@ -509,12 +509,12 @@ export default function HomePage({ onSelectStory }: Props) {
         {/* Empty state */}
         {stories.length === 0 && !showNew && (
           <div className="flex flex-col items-center justify-center py-32 text-gray-500">
-            <BookOpenText size={56} className="mb-4 text-gray-700" />
+            <BookOpenText size={56} className="mb-4 text-gray-600" />
             <p className="text-lg font-medium mb-2">还没有小说</p>
             <p className="text-sm mb-6">点击"新建小说"开始你的创作之旅</p>
             <button
               onClick={() => setShowNew(true)}
-              className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium rounded-lg transition-colors"
+              className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] text-sm font-medium rounded-lg transition-colors"
             >
               <Plus size={16} className="inline mr-1" />
               新建小说
@@ -524,38 +524,38 @@ export default function HomePage({ onSelectStory }: Props) {
 
         {/* Story cards grid */}
         {stories.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {stories.map((s) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {stories.map((s, index) => (
               <div
                 key={s.id}
-                className="group bg-gray-900 border border-gray-800 rounded-xl overflow-hidden
-                           hover:border-violet-600/50 hover:shadow-xl hover:shadow-violet-900/10
-                           transition-all duration-200"
+                className="group flex flex-col"
               >
                 {/* Cover */}
                 <div
-                  className="relative h-48 bg-gradient-to-br from-gray-800 to-gray-900 cursor-pointer overflow-hidden"
+                  className="plate relative aspect-[3/4] cursor-pointer"
                   onClick={() => handleCoverClick(s.id)}
                 >
                   {s.cover_image ? (
                     <img
                       src={mangaThumbUrl(s.cover_image, 720)!}
                       alt={s.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover"
                       loading="lazy"
                       decoding="async"
                     />
                   ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-gray-600 group-hover:text-gray-500 transition-colors">
+                    <div className="flex flex-col items-center justify-center h-full text-gray-500 group-hover:text-gray-600 transition-colors">
                       <ImagePlus size={32} className="mb-2" />
                       <span className="text-xs">点击上传封面</span>
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
+                  <span className="absolute left-0 top-0 px-2 py-0.5 bg-gray-100 text-gray-950 text-xs font-bold tabular-nums">
+                    {String(stories.length - index).padStart(2, '0')}
+                  </span>
                 </div>
 
                 {/* Info */}
-                <div className="p-4">
+                <div className="pt-2.5 flex-1 flex flex-col">
                   {editingId === s.id ? (
                     <div className="space-y-2">
                       <input
@@ -591,16 +591,17 @@ export default function HomePage({ onSelectStory }: Props) {
                     </div>
                   ) : (
                     <>
-                      <h3 className="font-semibold text-sm mb-1 line-clamp-1">{s.title}</h3>
+                      <h3 className="text-lg font-semibold leading-snug line-clamp-2 group-hover:text-violet-400 transition-colors">
+                        {s.title}
+                      </h3>
                       {s.description && (
-                        <p className="text-xs text-gray-500 mb-3 line-clamp-2">{s.description}</p>
+                        <p className="mt-1 text-sm text-gray-300 line-clamp-2">{s.description}</p>
                       )}
-                      {!s.description && <div className="mb-3" />}
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-600">
+                      <div className="mt-2.5 pt-2.5 flex items-center justify-between border-t border-gray-700">
+                        <span className="text-xs text-gray-500 tabular-nums">
                           {new Date(s.created_at).toLocaleDateString('zh-CN')}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -660,15 +661,16 @@ export default function HomePage({ onSelectStory }: Props) {
                           >
                             <Trash2 size={13} />
                           </button>
-                          <button
-                            onClick={() => onSelectStory(s)}
-                            className="flex items-center gap-1 px-3 py-1.5 bg-violet-600/20 hover:bg-violet-600
-                                       text-violet-400 hover:text-white text-xs font-medium rounded-lg transition-colors"
-                          >
-                            进入
-                            <ChevronRight size={13} />
-                          </button>
                         </div>
+                        <button
+                          onClick={() => onSelectStory(s)}
+                          className="flex items-center gap-1 text-xs font-bold text-gray-100
+                                     border-b-2 border-violet-600 hover:text-violet-400 hover:border-violet-400 transition-colors
+                                     group-hover:hidden"
+                        >
+                          进入
+                          <ChevronRight size={13} />
+                        </button>
                       </div>
                     </>
                   )}
@@ -686,7 +688,7 @@ export default function HomePage({ onSelectStory }: Props) {
           onClick={() => setAssetModalStoryId(null)}
         >
           <div
-            className="bg-gray-900 border border-gray-700 rounded-xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[88vh]"
+            className="bg-gray-900 border border-gray-700 rounded-none w-full max-w-5xl shadow-2xl flex flex-col max-h-[88vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
@@ -711,7 +713,7 @@ export default function HomePage({ onSelectStory }: Props) {
                 <div className="border-b md:border-b-0 md:border-r border-gray-800 p-3 overflow-y-auto">
                   <button
                     onClick={addAssetGroup}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 mb-3 text-xs font-medium rounded-lg bg-violet-600 hover:bg-violet-500 text-white transition-colors"
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 mb-3 text-xs font-medium rounded-lg bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] transition-colors"
                   >
                     <Plus size={13} />
                     新增设定组
@@ -726,7 +728,7 @@ export default function HomePage({ onSelectStory }: Props) {
                           onClick={() => selectAssetGroup(group)}
                           className={`w-full text-left px-3 py-2 rounded-lg border transition-colors ${
                             active
-                              ? 'bg-violet-600/20 border-violet-500 text-white'
+                              ? 'bg-violet-950 border-violet-500 text-gray-100'
                               : 'bg-gray-950/40 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'
                           }`}
                         >
@@ -775,7 +777,7 @@ export default function HomePage({ onSelectStory }: Props) {
                           <button
                             onClick={saveAssetGroup}
                             disabled={assetModalSaving}
-                            className="px-5 py-2 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-40"
+                            className="px-5 py-2 bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] text-sm font-medium rounded-lg transition-colors disabled:opacity-40"
                           >
                             {assetModalSaving ? '保存中…' : '保存角色卡'}
                           </button>
@@ -788,7 +790,7 @@ export default function HomePage({ onSelectStory }: Props) {
                           <button
                             onClick={() => assetFileRef.current?.click()}
                             disabled={assetRefUploading || activeAssetGroup.ref_count >= refModalMax}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-30 transition-colors"
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-30 transition-colors"
                           >
                             {assetRefUploading ? <Loader2 size={13} className="animate-spin" /> : <ImagePlus size={13} />}
                             添加垫图
@@ -819,7 +821,7 @@ export default function HomePage({ onSelectStory }: Props) {
                                 </div>
                                 <button
                                   onClick={() => handleAssetRefDelete(img.filename)}
-                                  className="absolute top-1.5 right-1.5 p-1 rounded-md bg-red-600 hover:bg-red-500 text-white shadow-lg transition-colors"
+                                  className="absolute top-1.5 right-1.5 p-1 rounded-md bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] shadow-lg transition-colors"
                                   title="删除垫图"
                                 >
                                   <Trash2 size={12} />
@@ -854,7 +856,7 @@ export default function HomePage({ onSelectStory }: Props) {
       {/* Character card modal */}
       {charModalStoryId !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4">
-          <div className="bg-gray-900 border border-gray-700 rounded-xl w-full max-w-lg max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-32px)] shadow-2xl flex flex-col">
+          <div className="bg-gray-900 border border-gray-700 rounded-none w-full max-w-lg max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-32px)] shadow-2xl flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
               <h3 className="text-sm font-semibold flex items-center gap-2">
                 <Users size={16} className="text-violet-400" />
@@ -899,7 +901,7 @@ export default function HomePage({ onSelectStory }: Props) {
               <button
                 onClick={saveCharModal}
                 disabled={charModalSaving || charModalLoading}
-                className="px-5 py-2 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium
+                className="px-5 py-2 bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] text-sm font-medium
                            rounded-lg transition-colors disabled:opacity-40"
               >
                 {charModalSaving ? '保存中…' : '保存'}
@@ -916,7 +918,7 @@ export default function HomePage({ onSelectStory }: Props) {
           onClick={() => setRefModalStoryId(null)}
         >
           <div
-            className="bg-gray-900 border border-gray-700 rounded-xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh]"
+            className="bg-gray-900 border border-gray-700 rounded-none w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
@@ -978,7 +980,7 @@ export default function HomePage({ onSelectStory }: Props) {
                       </div>
                       <button
                         onClick={() => handleRefDelete(img.filename)}
-                        className="absolute top-1.5 right-1.5 p-1 rounded-md bg-red-600 hover:bg-red-500 text-white shadow-lg transition-colors"
+                        className="absolute top-1.5 right-1.5 p-1 rounded-md bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] shadow-lg transition-colors"
                         title="删除"
                       >
                         <Trash2 size={12} />
@@ -1004,7 +1006,7 @@ export default function HomePage({ onSelectStory }: Props) {
                 onClick={() => refModalFileRef.current?.click()}
                 disabled={refModalUploading || refModalImages.length >= refModalMax}
                 className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg
-                           bg-violet-600 hover:bg-violet-500 text-white
+                           bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)]
                            disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 title={refModalImages.length >= refModalMax ? `已达上限 ${refModalMax} 张` : '上传一张垫图'}
               >

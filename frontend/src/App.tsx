@@ -339,7 +339,7 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-lg rounded-xl border border-gray-800 bg-gray-950 shadow-2xl"
+        className="w-full max-w-lg rounded-none border border-gray-800 bg-gray-950 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-gray-800 px-5 py-4">
@@ -347,7 +347,7 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
             <KeyRound size={18} className="text-violet-400" />
             <h2 className="text-sm font-semibold text-gray-100">API Key 设置</h2>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-800 hover:text-white">
+          <button onClick={onClose} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-800 hover:text-gray-100">
             <X size={16} />
           </button>
         </div>
@@ -357,7 +357,7 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
             <button
               type="button"
               onClick={() => setSettingsTab('llm')}
-              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${settingsTab === 'llm' ? 'bg-violet-600 text-white' : 'text-gray-400 hover:text-gray-100'}`}
+              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${settingsTab === 'llm' ? 'bg-violet-600 text-[oklch(97%_0.02_85)]' : 'text-gray-400 hover:text-gray-100'}`}
             >
               <MessageSquare size={15} />
               对话模型
@@ -365,7 +365,7 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
             <button
               type="button"
               onClick={() => setSettingsTab('image')}
-              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${settingsTab === 'image' ? 'bg-violet-600 text-white' : 'text-gray-400 hover:text-gray-100'}`}
+              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${settingsTab === 'image' ? 'bg-violet-600 text-[oklch(97%_0.02_85)]' : 'text-gray-400 hover:text-gray-100'}`}
             >
               <Image size={15} />
               图片生成服务
@@ -561,10 +561,10 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
             清除已保存
           </button>
           <div className="flex gap-2">
-            <button onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+            <button onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100">
               取消
             </button>
-            <button onClick={handleSave} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500">
+            <button onClick={handleSave} className="rounded-md bg-violet-600 px-4 py-2 text-sm font-bold text-[oklch(97%_0.02_85)] hover:bg-violet-700">
               保存
             </button>
           </div>
@@ -592,7 +592,7 @@ function ApiKeyButton({ onClick, compact = false }: { onClick: () => void; compa
   return (
     <button
       onClick={onClick}
-      className="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-xs font-medium text-gray-300 hover:border-violet-600 hover:text-white"
+      className="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-xs font-medium text-gray-300 hover:border-violet-600 hover:text-gray-100"
       title={tipText}
     >
       <KeyRound size={14} />
@@ -844,7 +844,7 @@ function App() {
         <div className="flex items-center gap-2 md:gap-3 min-w-0">
           <button
             onClick={goHome}
-            className="flex items-center gap-1 px-2 py-1.5 text-xs text-gray-400 hover:text-white
+            className="flex items-center gap-1 px-2 py-1.5 text-xs text-gray-400 hover:text-gray-100
                        hover:bg-gray-800 rounded-lg transition-colors shrink-0"
             title="返回首页"
           >
@@ -854,7 +854,7 @@ function App() {
           <div className="w-px h-5 bg-gray-800 shrink-0" />
           <button
             onClick={() => setChapterNavOpen((open) => !open)}
-            className={`${isMobile ? 'hidden' : 'flex'} items-center justify-center w-8 h-8 text-gray-500 hover:text-white
+            className={`${isMobile ? 'hidden' : 'flex'} items-center justify-center w-8 h-8 text-gray-500 hover:text-gray-100
                        hover:bg-gray-800 rounded-lg transition-colors shrink-0`}
             title={chapterNavOpen ? '收起目录' : '展开目录'}
             aria-label={chapterNavOpen ? '收起目录' : '展开目录'}
@@ -907,7 +907,7 @@ function App() {
             <button
               key={chapter.id}
               onClick={() => setCurrentIdx(idx)}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+              className={`shrink-0 rounded-md border px-3 py-1.5 text-xs transition-colors ${
                 chapter.id === currentChapter?.id
                   ? 'border-violet-500 bg-violet-600/20 text-violet-200'
                   : 'border-gray-800 bg-gray-900 text-gray-500 hover:text-gray-300'
@@ -990,7 +990,7 @@ function App() {
           onClick={handleNext}
           disabled={creatingChapter}
           className="flex items-center gap-1 px-3 md:px-5 py-2 text-sm font-medium rounded-lg
-                     bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40
+                     bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-40
                      disabled:cursor-not-allowed transition-colors"
         >
           {currentIdx === chapters.length - 1 ? (

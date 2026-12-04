@@ -217,7 +217,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
             disabled={streaming || isImportLocked}
             className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
               mode === 'chat'
-                ? 'bg-violet-600 text-white'
+                ? 'bg-violet-600 text-[oklch(97%_0.02_85)]'
                 : 'text-gray-400 hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed'
             }`}
           >
@@ -229,7 +229,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
             disabled={streaming || isChatLocked}
             className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
               mode === 'import'
-                ? 'bg-violet-600 text-white'
+                ? 'bg-violet-600 text-[oklch(97%_0.02_85)]'
                 : 'text-gray-400 hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed'
             }`}
           >
@@ -271,7 +271,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
               onClick={handleImportSave}
               disabled={!chapter || importing || isImportLocked || isChatLocked || !importText.trim()}
               className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg
-                         bg-violet-600 hover:bg-violet-500 text-white
+                         bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)]
                          disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <Save size={13} />
@@ -292,10 +292,10 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`flex max-w-[80%] flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
                   <div
-                    className={`max-w-full px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-full px-4 py-2.5 rounded-none text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-violet-600 text-white rounded-br-md'
-                        : 'bg-gray-800 text-gray-200 rounded-bl-md'
+                        ? 'bg-violet-600 text-[oklch(97%_0.02_85)] rounded-br-md'
+                        : 'bg-gray-800 text-gray-100 rounded-bl-md font-serif-sc text-base leading-[1.8]'
                     }`}
                   >
                     {msg.content}
@@ -314,7 +314,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
             ))}
             {streaming && !streamContent && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-3 px-4 py-3 rounded-2xl rounded-bl-md bg-gray-800">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-none rounded-bl-md bg-gray-800">
                   <svg className="w-5 h-5 animate-spin text-violet-400" viewBox="0 0 24 24" fill="none">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -326,7 +326,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
             {streaming && streamContent && (
               <div className="flex justify-start">
                 <div className="flex max-w-[80%] flex-col items-start">
-                  <div className="max-w-full px-4 py-2.5 rounded-2xl rounded-bl-md bg-gray-800 text-gray-200 text-sm leading-relaxed whitespace-pre-wrap">
+                  <div className="max-w-full px-4 py-2.5 rounded-none rounded-bl-md bg-gray-800 text-gray-200 text-sm leading-relaxed whitespace-pre-wrap">
                     {streamContent}
                     <span className="inline-block w-1.5 h-4 ml-0.5 bg-violet-400 animate-pulse rounded-sm" />
                   </div>
@@ -361,7 +361,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
 
           {/* Input */}
           <div className="px-4 py-3 border-t border-gray-800">
-            <div className="flex items-end gap-2 bg-gray-900 rounded-xl px-3 py-2 border border-gray-800 focus-within:border-violet-600 transition-colors">
+            <div className="flex items-end gap-2 bg-gray-900 rounded-none px-3 py-2 border border-gray-800 focus-within:border-violet-600 transition-colors">
               <textarea
                 ref={textareaRef}
                 value={input}
@@ -379,7 +379,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
               {streaming ? (
                 <button
                   onClick={handleAbort}
-                  className="p-2 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors shrink-0"
+                  className="p-2 rounded-lg bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] transition-colors shrink-0"
                   title="停止生成"
                 >
                   <Square size={16} />
@@ -388,7 +388,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
                 <button
                   onClick={handleSend}
                   disabled={!input.trim() || isImportLocked}
-                  className="p-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-30
+                  className="p-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-30
                          disabled:cursor-not-allowed transition-colors shrink-0"
                 >
                   <Send size={16} />

@@ -852,7 +852,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
               onClick={handleGenerateScenes}
               disabled={!chapter || !chapter?.messages?.length}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md
-                         bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40
+                         bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-40
                          disabled:cursor-not-allowed transition-colors"
             >
               <RefreshCw size={13} />
@@ -940,7 +940,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
               <span className="text-gray-300 font-medium truncate">{liveStatusMsg}</span>
               {isStalled && (
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/40 text-amber-300 text-[10px] font-medium whitespace-nowrap animate-pulse"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/40 text-amber-300 text-[10px] font-medium whitespace-nowrap animate-pulse"
                   title="图片服务响应较慢，正在继续等待（上游可能在排队）"
                 >
                   <Loader2 size={10} className="animate-spin" />
@@ -1070,7 +1070,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
                             setCharSaving(false);
                           }
                         }}
-                        className="px-3 py-1 text-xs rounded bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40 transition-colors"
+                        className="px-3 py-1 text-xs rounded bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-40 transition-colors"
                       >{charSaving ? '保存中…' : '保存（本话覆盖）'}</button>
                     </div>
                   </>
@@ -1199,7 +1199,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
               <div key={image_number} className="group">
                 {img ? (
                 <div
-                  className="relative rounded-xl overflow-hidden border border-gray-800 bg-gray-900 cursor-pointer
+                  className="relative rounded-none overflow-hidden border border-gray-800 bg-gray-900 cursor-pointer
                              hover:border-gray-600 transition-colors"
                   onClick={() => {
                     const idx = imageIndexByNumber.get(image_number);
@@ -1253,7 +1253,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
                   )}
                 </div>
                 ) : (
-                <div className="relative rounded-xl overflow-hidden border border-dashed border-gray-800 bg-gray-900/45 h-64 flex items-center justify-center">
+                <div className="relative rounded-none overflow-hidden border border-dashed border-gray-800 bg-gray-900/45 h-64 flex items-center justify-center">
                   <div className="absolute top-3 left-3 px-2 py-0.5 bg-black/50 rounded text-[10px] text-gray-400 font-mono">
                     {image_number}/{imageCount}
                   </div>
@@ -1355,7 +1355,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
             {Array.from({ length: Math.max(activeImageCount - displayImages.length, 0) }, (_, i) => (
               <div
                 key={`placeholder-${i}`}
-                className="rounded-xl border border-gray-800 bg-gray-900/50 h-64 flex items-center justify-center"
+                className="rounded-none border border-gray-800 bg-gray-900/50 h-64 flex items-center justify-center"
               >
                 <div className="flex flex-col items-center gap-2 text-gray-700">
                   <Loader2 size={24} className="animate-spin" />
@@ -1425,7 +1425,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
           <div className="w-full max-w-xl bg-gray-900 border border-gray-800 rounded-lg shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
               <h3 className="text-sm font-semibold text-gray-200">修改分镜脚本</h3>
-              <button onClick={() => setRefineModalOpen(false)} className="p-1 text-gray-500 hover:text-white rounded transition-colors">
+              <button onClick={() => setRefineModalOpen(false)} className="p-1 text-gray-500 hover:text-gray-100 rounded transition-colors">
                 <X size={16} />
               </button>
             </div>
@@ -1443,7 +1443,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
             </div>
             <div className="px-5 py-4 border-t border-gray-800 flex justify-end gap-2">
               <button onClick={() => setRefineModalOpen(false)} className="px-3 py-1.5 text-xs rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors">取消</button>
-              <button onClick={handleRefineScenes} disabled={!refineInstruction.trim()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <button onClick={handleRefineScenes} disabled={!refineInstruction.trim()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
                 <Sparkles size={13} /> 开始修改
               </button>
             </div>
@@ -1456,7 +1456,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
           onClick={() => setRefModalOpen(false)}
         >
           <div
-            className="w-full max-w-2xl bg-gray-900 border border-gray-800 rounded-xl shadow-2xl max-h-[85vh] flex flex-col"
+            className="w-full max-w-2xl bg-gray-900 border border-gray-800 rounded-none shadow-2xl max-h-[85vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 border-b border-gray-800">
@@ -1472,7 +1472,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
               </div>
               <button
                 onClick={() => setRefModalOpen(false)}
-                className="p-1 text-gray-500 hover:text-white rounded transition-colors"
+                className="p-1 text-gray-500 hover:text-gray-100 rounded transition-colors"
               >
                 <X size={16} />
               </button>
@@ -1526,7 +1526,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
                               setErrorMsg(`删除垫图失败: ${err.message}`);
                             }
                           }}
-                          className="absolute top-1.5 right-1.5 p-1 rounded-md bg-red-600 hover:bg-red-500 text-white shadow-lg transition-colors"
+                          className="absolute top-1.5 right-1.5 p-1 rounded-md bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] shadow-lg transition-colors"
                           title="删除"
                         >
                           <Trash2 size={12} />
@@ -1549,7 +1549,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
                 onClick={() => refFileRef.current?.click()}
                 disabled={!chapter || refUploading || refImages.length >= refMax && refSource === 'chapter'}
                 className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-md
-                           bg-violet-600 hover:bg-violet-500 text-white
+                           bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)]
                            disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 title={
                   refImages.length >= refMax && refSource === 'chapter'

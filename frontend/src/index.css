@@ -1,8 +1,150 @@
 @import "tailwindcss";
 
+/* 纸与墨主题：界面退成纸色与墨色，只留朱红做主操作；漫画封面保持全彩 */
+/* 中性色整体反转：950/900/800 当底色用，映射到纸；600→100 当文字用，映射到墨。
+   700 是分界：线条用（浅），600 起是文字用（深）。 */
+@theme {
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
+
+  --color-gray-50: oklch(19% 0.015 40);
+  --color-gray-100: oklch(22% 0.015 40);
+  --color-gray-200: oklch(28% 0.017 42);
+  --color-gray-300: oklch(34% 0.018 40);
+  --color-gray-400: oklch(40% 0.02 45);
+  --color-gray-500: oklch(46% 0.02 45);
+  --color-gray-600: oklch(52% 0.02 45);
+  --color-gray-700: oklch(80% 0.016 85);
+  --color-gray-800: oklch(89% 0.016 85);
+  --color-gray-900: oklch(94% 0.012 85);
+  --color-gray-950: oklch(97.5% 0.008 85);
+
+  /* 紫 → 朱红。600/500 是填充色，400/300/200 当文字用所以要更深 */
+  --color-violet-100: oklch(34% 0.1 27);
+  --color-violet-200: oklch(38% 0.12 27);
+  --color-violet-300: oklch(42% 0.14 27);
+  --color-violet-400: oklch(46% 0.17 27);
+  --color-violet-500: oklch(62% 0.2 28);
+  --color-violet-600: oklch(56% 0.2 28);
+  --color-violet-700: oklch(48% 0.18 27);
+  --color-violet-800: oklch(42% 0.14 27);
+  --color-violet-900: oklch(88% 0.05 28);
+  --color-violet-950: oklch(92% 0.035 28);
+
+  /* 状态色：底色档（900/800）映射成浅色底，文字档（400/300/200）映射成深色字 */
+  --color-amber-100: oklch(40% 0.08 70);
+  --color-amber-200: oklch(44% 0.09 70);
+  --color-amber-300: oklch(48% 0.1 70);
+  --color-amber-400: oklch(52% 0.11 70);
+  --color-amber-500: oklch(64% 0.13 72);
+  --color-amber-600: oklch(58% 0.13 70);
+  --color-amber-700: oklch(52% 0.11 70);
+  --color-amber-800: oklch(84% 0.05 80);
+  --color-amber-900: oklch(90% 0.035 82);
+
+  --color-emerald-200: oklch(42% 0.08 160);
+  --color-emerald-300: oklch(46% 0.09 160);
+  --color-emerald-400: oklch(50% 0.1 160);
+  --color-emerald-500: oklch(58% 0.11 160);
+  --color-emerald-600: oklch(54% 0.11 160);
+  --color-emerald-700: oklch(66% 0.09 160);
+  --color-emerald-800: oklch(84% 0.05 160);
+  --color-emerald-900: oklch(90% 0.035 160);
+
+  --color-red-300: oklch(44% 0.14 25);
+  --color-red-400: oklch(48% 0.16 25);
+  --color-red-500: oklch(58% 0.19 25);
+  --color-red-600: oklch(52% 0.19 25);
+  --color-red-700: oklch(56% 0.17 25);
+  --color-red-800: oklch(78% 0.07 25);
+  --color-red-900: oklch(87% 0.045 25);
+  --color-red-950: oklch(92% 0.03 25);
+
+  --color-sky-200: oklch(44% 0.09 240);
+  --color-sky-300: oklch(48% 0.1 240);
+  --color-sky-500: oklch(58% 0.11 240);
+  --color-sky-700: oklch(50% 0.1 240);
+
+  --color-blue-300: oklch(46% 0.1 250);
+  --color-blue-400: oklch(50% 0.11 250);
+  --color-blue-800: oklch(80% 0.05 250);
+  --color-blue-900: oklch(88% 0.035 250);
+
+  --color-pink-300: oklch(46% 0.12 350);
+  --color-pink-400: oklch(55% 0.16 350);
+  --color-pink-700: oklch(56% 0.14 350);
+  --color-pink-800: oklch(76% 0.07 350);
+  --color-pink-900: oklch(86% 0.045 350);
+
+  --color-green-400: oklch(50% 0.11 150);
+
+  /* 直角：封面、分镜、面板一律方角，只留按钮和输入框的 2-3px */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+
+  /* 不靠阴影分层，靠线条 */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+}
+
+:root {
+  --paper: oklch(97.5% 0.008 85);
+  --paper-2: oklch(94% 0.012 85);
+  --paper-3: oklch(89% 0.016 85);
+  --ink: oklch(20% 0.015 40);
+  --ink-2: oklch(34% 0.018 40);
+  --muted: oklch(48% 0.02 45);
+  --rule: oklch(83% 0.016 85);
+  --accent: oklch(56% 0.2 28);
+  --accent-deep: oklch(46% 0.18 27);
+  --accent-ink: oklch(97% 0.02 85);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
 body {
   margin: 0;
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 标题与 AI 写出的正文用宋体，读起来像书 */
+h1, h2, h3, h4, .font-serif-sc {
+  font-family: var(--font-serif);
+}
+
+.paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* 封面与分镜：直角 + 墨线，hover 时轻微放大 */
+.plate {
+  position: relative;
+  background: var(--paper-3);
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+.plate > img {
+  transition: transform 420ms var(--ease-out);
+}
+.group:hover .plate > img,
+.plate:hover > img {
+  transform: scale(1.03);
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
 }
 
 /* Custom scrollbar */
@@ -14,16 +156,16 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(20, 20, 20, 0.18);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(20, 20, 20, 0.32);
 }
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+  scrollbar-color: rgba(20, 20, 20, 0.18) transparent;
 }
 
 @keyframes barbershop {
