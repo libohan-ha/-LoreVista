@@ -430,20 +430,20 @@ export default function HomePage({ onSelectStory }: Props) {
 
       {/* Header */}
       <header className="border-b-2 border-gray-100 bg-gray-950 sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-2">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-violet-600 flex items-center justify-center">
               <Sparkles size={18} className="text-[oklch(97%_0.02_85)]" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl font-semibold tracking-tight">LoreVista</h1>
-              <p className="text-xs text-gray-500">AI 小说 · 漫画工坊</p>
+              <p className="text-xs text-gray-500 truncate">AI 小说 · 漫画工坊</p>
             </div>
           </div>
           <button
             onClick={() => importFileRef.current?.click()}
             disabled={importingStory}
-            className="ml-auto mr-2 flex items-center gap-2 px-4 py-2.5 border border-gray-100
+            className="ml-auto flex items-center gap-1.5 px-3 py-2.5 border border-gray-100 whitespace-nowrap shrink-0
                        hover:bg-gray-100 text-gray-100 text-sm font-medium rounded-md transition-colors disabled:opacity-40"
             title="导入整本作品"
           >
@@ -452,7 +452,7 @@ export default function HomePage({ onSelectStory }: Props) {
           </button>
           <button
             onClick={() => setShowNew(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700
+            className="flex items-center gap-1.5 px-3 py-2.5 bg-violet-600 hover:bg-violet-700 whitespace-nowrap shrink-0
                        text-[oklch(97%_0.02_85)] text-sm font-bold rounded-md transition-colors"
           >
             <Plus size={16} />
@@ -462,7 +462,7 @@ export default function HomePage({ onSelectStory }: Props) {
       </header>
 
       {/* Content */}
-      <main className="max-w-6xl mx-auto px-6 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         {/* New story dialog */}
         {showNew && (
           <div className="mb-8 bg-gray-900 border border-gray-700 rounded-none p-6 shadow-2xl">
@@ -598,10 +598,10 @@ export default function HomePage({ onSelectStory }: Props) {
                         <p className="mt-1 text-sm text-gray-300 line-clamp-2">{s.description}</p>
                       )}
                       <div className="mt-2.5 pt-2.5 flex items-center justify-between border-t border-gray-700">
-                        <span className="text-xs text-gray-500 tabular-nums">
+                        <span className="text-xs text-gray-500 tabular-nums whitespace-nowrap shrink-0">
                           {new Date(s.created_at).toLocaleDateString('zh-CN')}
                         </span>
-                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -664,7 +664,7 @@ export default function HomePage({ onSelectStory }: Props) {
                         </div>
                         <button
                           onClick={() => onSelectStory(s)}
-                          className="flex items-center gap-1 text-xs font-bold text-gray-100
+                          className="flex items-center gap-1 text-xs font-bold text-gray-100 whitespace-nowrap shrink-0
                                      border-b-2 border-violet-600 hover:text-violet-400 hover:border-violet-400 transition-colors
                                      group-hover:hidden"
                         >
