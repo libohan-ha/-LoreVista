@@ -552,6 +552,68 @@ export default function HomePage({ onSelectStory }: Props) {
                   <span className="absolute left-0 top-0 px-2 py-0.5 bg-gray-100 text-gray-950 text-xs font-bold tabular-nums">
                     {String(stories.length - index).padStart(2, '0')}
                   </span>
+                  <div className="hidden lg:flex absolute inset-x-0 bottom-0 items-center justify-end gap-0.5 px-1.5 py-1.5
+                                  bg-black/60 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openAssetGroupModal(s.id);
+                      }}
+                      className={`p-1.5 transition-colors ${
+                        storyCharFlags[s.id]
+                          ? 'text-emerald-300 hover:text-emerald-200'
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                      title={storyCharFlags[s.id] ? '角色卡（已设定）' : '设置角色卡'}
+                    >
+                      <Users size={14} />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openAssetGroupModal(s.id);
+                      }}
+                      className={`p-1.5 transition-colors ${
+                        storyRefFlags[s.id]
+                          ? 'text-amber-300 hover:text-amber-200'
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                      title={storyRefFlags[s.id] ? '默认垫图（已设定）' : '设置默认垫图'}
+                    >
+                      <ImagePlus size={14} />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleExport(s);
+                      }}
+                      disabled={exportingStoryId === s.id}
+                      className="p-1.5 text-white/70 hover:text-white transition-colors disabled:opacity-40"
+                      title="导出整本作品"
+                    >
+                      {exportingStoryId === s.id ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startEdit(s);
+                      }}
+                      className="p-1.5 text-white/70 hover:text-white transition-colors"
+                      title="编辑"
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(s.id);
+                      }}
+                      className="p-1.5 text-white/70 hover:text-red-300 transition-colors"
+                      title="删除"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Info */}
@@ -601,72 +663,10 @@ export default function HomePage({ onSelectStory }: Props) {
                         <span className="text-xs text-gray-500 tabular-nums whitespace-nowrap shrink-0">
                           {new Date(s.created_at).toLocaleDateString('zh-CN')}
                         </span>
-                        <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openAssetGroupModal(s.id);
-                            }}
-                            className={`p-1.5 transition-colors rounded ${
-                              storyCharFlags[s.id]
-                                ? 'text-emerald-400 hover:text-emerald-300'
-                                : 'text-gray-600 hover:text-gray-300'
-                            }`}
-                            title={storyCharFlags[s.id] ? '角色卡（已设定）' : '设置角色卡'}
-                          >
-                            <Users size={13} />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openAssetGroupModal(s.id);
-                            }}
-                            className={`p-1.5 transition-colors rounded ${
-                              storyRefFlags[s.id]
-                                ? 'text-amber-400 hover:text-amber-300'
-                                : 'text-gray-600 hover:text-gray-300'
-                            }`}
-                            title={storyRefFlags[s.id] ? '默认垫图（已设定）' : '设置默认垫图'}
-                          >
-                            <ImagePlus size={13} />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleExport(s);
-                            }}
-                            disabled={exportingStoryId === s.id}
-                            className="p-1.5 text-gray-600 hover:text-sky-300 transition-colors rounded disabled:opacity-40"
-                            title="导出整本作品"
-                          >
-                            {exportingStoryId === s.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              startEdit(s);
-                            }}
-                            className="p-1.5 text-gray-600 hover:text-gray-300 transition-colors rounded"
-                            title="编辑"
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDelete(s.id);
-                            }}
-                            className="p-1.5 text-gray-600 hover:text-red-400 transition-colors rounded"
-                            title="删除"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
                         <button
                           onClick={() => onSelectStory(s)}
                           className="flex items-center gap-1 text-xs font-bold text-gray-100 whitespace-nowrap shrink-0
-                                     border-b-2 border-violet-600 hover:text-violet-400 hover:border-violet-400 transition-colors
-                                     group-hover:hidden"
+                                     border-b-2 border-violet-600 hover:text-violet-400 hover:border-violet-400 transition-colors"
                         >
                           进入
                           <ChevronRight size={13} />
