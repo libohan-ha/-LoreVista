@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, BookOpenText, Trash2, Home, MessageSquare, Image, PanelLeftClose, PanelLeftOpen, KeyRound, ExternalLink, X, Eye, EyeOff } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, BookOpenText, Trash2, Home, MessageSquare, Image, PanelLeftClose, PanelLeftOpen, KeyRound, ExternalLink, X, Eye, EyeOff, Settings } from 'lucide-react';
 import ChatPanel from './components/ChatPanel';
 import MangaPanel from './components/MangaPanel';
 import HomePage from './components/HomePage';
+import { SakugaInput } from './components/Sakuga';
 import {
   listChapters,
   listStories,
@@ -17,7 +18,6 @@ import {
   saveApiKeySettings,
   saveOpenAIProfiles,
   clearApiKeySettings,
-  API_KEY_CHANGE_EVENT,
   DEEPSEEK_USAGE_URL,
   type LLMProvider,
   type OpenAIProfile,
@@ -85,26 +85,6 @@ function useIsMobile() {
   }, []);
 
   return isMobile;
-}
-
-function useApiKeyConfigured() {
-  const read = () => {
-    const s = getApiKeySettings();
-    const activeImageKey = s.customBaseUrl.trim() && s.customApiKey;
-    const llmConfigured = s.llmProvider === 'deepseek' ? !!s.deepseekApiKey : !!s.openaiApiKey;
-    return { deepseek: llmConfigured, image: !!activeImageKey, provider: s.imageProvider };
-  };
-  const [state, setState] = useState(read);
-  useEffect(() => {
-    const sync = () => setState(read());
-    window.addEventListener(API_KEY_CHANGE_EVENT, sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener(API_KEY_CHANGE_EVENT, sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, []);
-  return state;
 }
 
 function SecretInput({
@@ -339,7 +319,7 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-lg rounded-none border border-gray-800 bg-gray-950 shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-gray-800 bg-gray-950 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-gray-800 px-5 py-4">
@@ -458,16 +438,16 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
                 </div>
                 <div className="space-y-2">
                   <label className="text-xs font-medium text-gray-300">Base URL</label>
-                  <input
-                    type="text"
+                  <SakugaInput
+                    label="Base URL"
                     value={openaiBaseUrl}
-                    onChange={(e) => {
-                      setOpenaiBaseUrl(e.target.value);
+                    onChange={(value) => {
+                      setOpenaiBaseUrl(value);
                       setModelList([]);
                       setModelError('');
                     }}
                     placeholder="https://api.openai.com 或中转地址"
-                    className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-gray-100 outline-none focus:border-sky-500 placeholder-gray-600"
+                    className="w-full"
                   />
                   <p className="text-[11px] text-gray-500">填写支持 OpenAI chat/completions 接口的中转地址，会自动补全 /v1。</p>
                 </div>
@@ -574,37 +554,6 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
   );
 }
 
-function ApiKeyButton({ onClick, compact = false }: { onClick: () => void; compact?: boolean }) {
-  const { deepseek, image } = useApiKeyConfigured();
-  const llmSettings = getApiKeySettings();
-  const llmLabel = llmSettings.llmProvider === 'openai_compat' ? 'OpenAI中转' : 'DeepSeek';
-  const status: 'ok' | 'partial' | 'none' =
-    deepseek && image ? 'ok' : deepseek || image ? 'partial' : 'none';
-  const dotColor =
-    status === 'ok' ? 'bg-emerald-400' : status === 'partial' ? 'bg-amber-400' : 'bg-rose-500';
-  const providerName = '图片中转';
-  const tipText =
-    status === 'ok'
-      ? `已配置 ${llmLabel} + ${providerName} API Key`
-      : status === 'partial'
-      ? `仅配置了 ${deepseek ? llmLabel : providerName}`
-      : '未配置 API Key — 点击设置';
-  return (
-    <button
-      onClick={onClick}
-      className="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-xs font-medium text-gray-300 hover:border-violet-600 hover:text-gray-100"
-      title={tipText}
-    >
-      <KeyRound size={14} />
-      {!compact && 'API Key'}
-      <span
-        className={`absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full ring-2 ring-gray-950 ${dotColor}`}
-        aria-hidden
-      />
-    </button>
-  );
-}
-
 function App() {
   const isMobile = useIsMobile();
   const [view, setView] = useState<View>('home');
@@ -614,6 +563,7 @@ function App() {
   const [mobileTab, setMobileTab] = useState<MobileTab>('chat');
   const [chapterNavOpen, setChapterNavOpen] = useState(true);
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const persistSelectedChapter = (chapter: Chapter | null | undefined) => {
     if (!chapter) return;
@@ -828,7 +778,16 @@ function App() {
     return (
       <>
         <div className="fixed bottom-4 right-4 z-40">
-          <ApiKeyButton onClick={() => setApiKeyModalOpen(true)} />
+          <button
+            onClick={() => setApiKeyModalOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg
+                       bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 transition-colors"
+            aria-label="设置"
+            title="设置"
+          >
+            <Settings size={14} />
+            设置
+          </button>
         </div>
         <HomePage onSelectStory={enterStory} />
         <ApiKeySettingsModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
@@ -867,10 +826,17 @@ function App() {
           </span>
         </div>
         <div className="flex items-center gap-2 text-xs text-gray-500 shrink-0">
-          <ApiKeyButton onClick={() => setApiKeyModalOpen(true)} compact={isMobile} />
-          <span>第 {currentChapter?.chapter_number ?? '–'} 话</span>
-          {!isMobile && <span>·</span>}
-          {!isMobile && <span>共 {chapters.length} 话</span>}
+          {!isMobile && <span>第 {currentChapter?.chapter_number ?? '–'} 话 · 共 {chapters.length} 话</span>}
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg
+                       bg-gray-800 hover:bg-gray-700 text-gray-200 transition-colors"
+            aria-label="设置"
+            title="设置"
+          >
+            <Settings size={14} />
+            {!isMobile && '设置'}
+          </button>
         </div>
       </header>
       <ApiKeySettingsModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
@@ -925,13 +891,14 @@ function App() {
           <div className={`h-full ${mobileTab === 'chat' ? '' : 'hidden'}`}>
             <ChatPanel
               chapter={currentChapter}
+              coverImage={story?.cover_image}
               onMessageSent={refreshCurrentChapter}
               onChapterRefresh={refreshChapter}
               onGoToManga={() => setMobileTab('manga')}
             />
           </div>
           <div className={`h-full ${mobileTab === 'manga' ? '' : 'hidden'}`}>
-            <MangaPanel chapter={currentChapter} onChapterRefresh={refreshChapter} />
+            <MangaPanel chapter={currentChapter} onChapterRefresh={refreshChapter} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onOpenApiKey={() => setApiKeyModalOpen(true)} />
           </div>
         </main>
       ) : (
@@ -939,10 +906,10 @@ function App() {
           {chapterNav}
           <div className="flex flex-1 min-w-0">
             <div className="w-1/2 border-r border-gray-800">
-              <ChatPanel chapter={currentChapter} onMessageSent={refreshCurrentChapter} onChapterRefresh={refreshChapter} />
+              <ChatPanel chapter={currentChapter} coverImage={story?.cover_image} onMessageSent={refreshCurrentChapter} onChapterRefresh={refreshChapter} />
             </div>
             <div className="w-1/2">
-              <MangaPanel chapter={currentChapter} onChapterRefresh={refreshChapter} />
+              <MangaPanel chapter={currentChapter} onChapterRefresh={refreshChapter} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onOpenApiKey={() => setApiKeyModalOpen(true)} />
             </div>
           </div>
         </main>

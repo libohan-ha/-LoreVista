@@ -78,13 +78,13 @@
 
   --color-green-400: oklch(50% 0.11 150);
 
-  /* 直角：封面、分镜、面板一律方角，只留按钮和输入框的 2-3px */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
-  --radius-3xl: 0;
+  /* 圆角：按钮、输入框、对话框、气泡都是圆的；封面和分镜用 .plate 单独保持直角 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
 
   /* 不靠阴影分层，靠线条 */
   --shadow-sm: none;
@@ -106,6 +106,9 @@
   --accent-deep: oklch(46% 0.18 27);
   --accent-ink: oklch(97% 0.02 85);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Glisse 液体玻璃：主色换成站内朱红 */
+  --lg-fill: oklch(56% 0.2 28);
 }
 
 body {
@@ -171,4 +174,107 @@ h1, h2, h3, h4, .font-serif-sc {
 @keyframes barbershop {
   0% { background-position: 0 0; }
   100% { background-position: 32px 0; }
+}
+
+/* ── Sakuga VFX：把默认的紫/粉配色改成项目的纸墨与朱红 ── */
+:root {
+  --sk-card: var(--paper);
+  --sk-ink: var(--ink);
+  --sk-dim: var(--muted);
+  --sk-soft: oklch(88% 0.06 28);
+  --sk-pri: var(--accent);
+  --sk-pri-ink: var(--accent-ink);
+  --sk-acc: var(--accent);
+  --sk-track: var(--paper-3);
+  --sk-r: 10px;
+  --sk-bw: 1px;
+  --sk-sh: none;
+  --sk-btn-sh: none;
+  --sk-btn-line: var(--ink);
+  --sk-alt-sh: none;
+  --sk-alt-line: var(--ink);
+  --sk-tick: var(--ink);
+  --sk-fill: var(--accent);
+  --sk-on-pri: var(--accent-ink);
+}
+
+sakuga-button {
+  font-family: var(--font-sans);
+}
+
+/* 按钮：圆角、墨线、黑体，和站内其他按钮一致 */
+sakuga-button::part(button) {
+  padding: 8px 18px;
+  font: 700 14px/1.2 var(--font-sans);
+  font-style: normal;
+  letter-spacing: 0;
+  border-radius: 10px;
+}
+
+/* 主按钮用朱红底 */
+sakuga-button:not([variant])::part(button) {
+  background: var(--accent);
+  border-color: var(--accent-deep);
+  color: var(--accent-ink);
+}
+sakuga-button:not([variant])::part(button):hover {
+  background: var(--accent-deep);
+}
+
+/* 输入框 */
+sakuga-input::part(input) {
+  padding: 8px 12px;
+  font: 400 14px/1.4 var(--font-sans);
+  border-radius: 10px;
+}
+
+/* 标签页：去掉上浮的立体标签 */
+sakuga-tabs::part(tabs) {
+  border-radius: 10px;
+  box-shadow: none;
+}
+sakuga-tabs::part(indicator) {
+  border-radius: 10px 10px 0 0;
+  top: 0;
+  border-bottom: 2px solid var(--accent);
+}
+sakuga-tabs::part(tab) {
+  padding: 8px 16px;
+  font: 600 13px/1.2 var(--font-sans);
+}
+
+/* 提示条：默认 236px 单行，放宽并允许换行 */
+sakuga-toast::part(toast) {
+  width: auto;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: none;
+  font: 600 13px/1.5 var(--font-sans);
+  white-space: normal;
+  align-items: flex-start;
+}
+sakuga-toast::part(toast) .msg {
+  padding-top: 4px;
+  min-width: 0;
+}
+
+/* 进度条：占满容器宽度 */
+sakuga-progress {
+  --sk-progress-width: 100%;
+}
+sakuga-progress::part(bar) {
+  border-radius: 0;
+  border-width: 1px;
+}
+
+/* 气泡提示 */
+sakuga-tooltip::part(tip) {
+  border-radius: 10px;
+  box-shadow: none;
+  font: 500 12px/1.5 var(--font-sans);
+}
+sakuga-tooltip::part(button) {
+  border-radius: 10px;
+  box-shadow: none;
 }

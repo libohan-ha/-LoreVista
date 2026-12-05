@@ -1,0 +1,122 @@
+/* 液体玻璃材质：一份 token，表面靠使用它们来接入。
+   数字是 UI 常规尺寸下的起点。 */
+
+@property --lg-tint-a {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.14;
+}
+@property --lg-ink-a {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.86;
+}
+
+:root {
+  /* 浅色玻璃，深色文字（默认） */
+  --lg-tint: rgb(255 255 255 / var(--lg-tint-a));
+  --lg-filter: blur(2px) saturate(180%) brightness(1.06);
+  --lg-edge:
+    inset 1.5px 1.5px 1px -1px rgb(255 255 255 / 95%),
+    inset -1.5px -1.5px 1px -1px rgb(255 255 255 / 55%),
+    inset 0 0 0 0.5px rgb(255 255 255 / 30%),
+    0 0 0 0.5px rgb(0 0 0 / 6%),
+    0 6px 24px rgb(0 0 0 / 8%);
+  --lg-ink: rgb(0 0 0 / var(--lg-ink-a));
+  --lg-ink-2: rgb(60 60 67 / 70%);
+  --lg-ink-blend: multiply;
+  --lg-row-hover: rgb(255 255 255 / 42%);
+  --lg-row-selected: rgb(255 255 255 / 76%);
+
+  /* 玻璃内侧的光：左上角的径向高光 + 贴近边缘的柔光 */
+  --lg-inner:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 30%) 0%, transparent 55%),
+    radial-gradient(60% 50% at 0% 0%, rgb(255 255 255 / 26%) 0%, transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, rgb(0 0 0 / 6%) 0%, transparent 70%);
+}
+
+/* 深色玻璃，浅色文字：底下是暗色区域时用 */
+[data-glass='dark'] {
+  --lg-tint: rgb(20 20 24 / calc(var(--lg-tint-a) + 0.06));
+  --lg-filter: blur(2px) saturate(160%) brightness(0.8);
+  --lg-edge:
+    inset 1.5px 1.5px 1px -1px rgb(255 255 255 / 30%),
+    inset 0 0 0 0.5px rgb(0 0 0 / 35%),
+    0 6px 24px rgb(0 0 0 / 18%);
+  --lg-ink: rgb(255 255 255 / 94%);
+  --lg-ink-2: rgb(235 235 245 / 64%);
+  --lg-ink-blend: plus-lighter;
+  --lg-row-hover: rgb(255 255 255 / 14%);
+  --lg-row-selected: rgb(255 255 255 / 24%);
+  --lg-inner:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 12%) 0%, transparent 55%),
+    radial-gradient(50% 40% at 100% 100%, rgb(0 0 0 / 14%) 0%, transparent 70%);
+}
+
+/* 玻璃表面：只改这四条声明，标记结构不动 */
+.lg-surface {
+  background: var(--lg-tint);
+  backdrop-filter: var(--lg-filter);
+  -webkit-backdrop-filter: var(--lg-filter);
+  box-shadow: var(--lg-edge);
+  color: var(--lg-ink);
+  transition:
+    --lg-tint-a 220ms var(--ease-out),
+    --lg-ink-a 220ms var(--ease-out);
+}
+
+.lg-surface > * {
+  mix-blend-mode: var(--lg-ink-blend);
+}
+
+/* 内侧的光单独一层，避免和内容的混合模式互相干扰 */
+.lg-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lg-inner);
+  pointer-events: none;
+}
+
+.lg-surface > * {
+  position: relative;
+}
+
+.lg-surface .lg-ink-2 {
+  color: var(--lg-ink-2);
+}
+
+/* 悬停时提亮底色，不抬起阴影 */
+.lg-surface:hover {
+  --lg-tint-a: 0.28;
+}
+
+/* 玻璃上高亮的一行是更亮的一层玻璃，不是灰罩 */
+.lg-row:hover {
+  background: var(--lg-row-hover);
+}
+.lg-row[aria-selected='true'],
+.lg-row[data-selected='true'] {
+  background: var(--lg-row-selected);
+}
+
+/* 降低透明度或强制颜色时退回同色实心表面 */
+@media (prefers-reduced-transparency: reduce) {
+  .lg-surface {
+    background: rgb(255 255 255 / 96%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-glass='dark'] .lg-surface {
+    background: rgb(20 20 24 / 96%);
+  }
+}
+
+@media (forced-colors: active) {
+  .lg-surface {
+    background: Canvas;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

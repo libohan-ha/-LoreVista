@@ -1,18 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send, Image, Square, MessageSquare, FileText, Save, Copy, Check } from 'lucide-react';
 import { chatStream, importNovel, type Chapter } from '../api';
+import ChatBackdrop from './ChatBackdrop';
+import { recallTint, type GlassInk } from '../glass';
 
 type Mode = 'chat' | 'import';
 const MAX_IMPORT_CHARS = 50000;
 
 interface Props {
   chapter: Chapter | null;
+  coverImage?: string | null;
   onMessageSent?: () => void;
   onChapterRefresh?: (chapterId: number) => void;
   onGoToManga?: () => void;
 }
 
-export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, onGoToManga }: Props) {
+export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapterRefresh, onGoToManga }: Props) {
+  const [glassInk, setGlassInk] = useState<GlassInk>('dark');
+  const [glassDensity, setGlassDensity] = useState(1);
+  const [tintScale, setTintScale] = useState(recallTint);
+
+  // 用户在设置里改了玻璃浓度，跨组件同步过来。
+  useEffect(() => {
+    const onStorage = () => setTintScale(recallTint());
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('lorevista:tint', onStorage);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('lorevista:tint', onStorage);
+    };
+  }, []);
   const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -205,9 +222,21 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
   };
 
   return (
-    <div className="flex flex-col h-full bg-gray-950">
+    <div
+      className="relative flex flex-col h-full bg-gray-950 overflow-hidden"
+      data-glass={glassInk === 'light' ? 'light' : undefined}
+      style={{ '--lg-tint-a': (0.08 + 0.16 * glassDensity) * tintScale } as React.CSSProperties}
+    >
+      <ChatBackdrop
+        coverImage={coverImage}
+        hideTrigger
+        onInkChange={(ink, density) => {
+          setGlassInk(ink);
+          setGlassDensity(density);
+        }}
+      />
       {/* Header with mode tabs */}
-      <div className="px-5 py-3 border-b border-gray-800 flex items-center justify-between gap-3">
+      <div className="relative z-10 px-5 py-3 border-b border-gray-800 flex items-center justify-between gap-3 bg-gray-950/55 backdrop-blur-md">
         <h2 className="text-sm font-semibold text-gray-200 tracking-wide uppercase shrink-0">
           第 {chapter?.chapter_number ?? '–'} 话
         </h2>
@@ -292,10 +321,10 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`flex max-w-[80%] flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
                   <div
-                    className={`max-w-full px-4 py-2.5 rounded-none text-sm leading-relaxed whitespace-pre-wrap ${
+                    className={`relative max-w-full px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
                         ? 'bg-violet-600 text-[oklch(97%_0.02_85)] rounded-br-md'
-                        : 'bg-gray-800 text-gray-100 rounded-bl-md font-serif-sc text-base leading-[1.8]'
+                        : 'lg-surface rounded-bl-md font-serif-sc text-base leading-[1.8]'
                     }`}
                   >
                     {msg.content}
@@ -314,7 +343,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
             ))}
             {streaming && !streamContent && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-3 px-4 py-3 rounded-none rounded-bl-md bg-gray-800">
+                <div className="lg-surface relative flex items-center gap-3 px-4 py-3 rounded-2xl rounded-bl-md">
                   <svg className="w-5 h-5 animate-spin text-violet-400" viewBox="0 0 24 24" fill="none">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -326,7 +355,7 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
             {streaming && streamContent && (
               <div className="flex justify-start">
                 <div className="flex max-w-[80%] flex-col items-start">
-                  <div className="max-w-full px-4 py-2.5 rounded-none rounded-bl-md bg-gray-800 text-gray-200 text-sm leading-relaxed whitespace-pre-wrap">
+                  <div className="lg-surface relative max-w-full px-4 py-2.5 rounded-2xl rounded-bl-md text-sm leading-relaxed whitespace-pre-wrap">
                     {streamContent}
                     <span className="inline-block w-1.5 h-4 ml-0.5 bg-violet-400 animate-pulse rounded-sm" />
                   </div>
@@ -360,8 +389,8 @@ export default function ChatPanel({ chapter, onMessageSent, onChapterRefresh, on
           </div>
 
           {/* Input */}
-          <div className="px-4 py-3 border-t border-gray-800">
-            <div className="flex items-end gap-2 bg-gray-900 rounded-none px-3 py-2 border border-gray-800 focus-within:border-violet-600 transition-colors">
+          <div className="relative z-10 px-4 py-3 border-t border-gray-800 bg-gray-950/55 backdrop-blur-md">
+            <div className="lg-surface relative flex items-end gap-2 rounded-xl px-3 py-2 focus-within:border-violet-600 transition-colors">
               <textarea
                 ref={textareaRef}
                 value={input}

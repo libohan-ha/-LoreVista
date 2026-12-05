@@ -36,6 +36,7 @@ import {
   type RefImage,
   type AssetGroup,
 } from '../api';
+import { SakugaButton, SakugaToast } from './Sakuga';
 
 interface Props {
   onSelectStory: (story: Story) => void;
@@ -44,6 +45,7 @@ interface Props {
 export default function HomePage({ onSelectStory }: Props) {
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<string | null>(null);
 
   // New story dialog
   const [showNew, setShowNew] = useState(false);
@@ -61,6 +63,8 @@ export default function HomePage({ onSelectStory }: Props) {
   const [importingStory, setImportingStory] = useState(false);
   const [importProgress, setImportProgress] = useState<{ message: string; percent?: number } | null>(null);
   const [exportingStoryId, setExportingStoryId] = useState<number | null>(null);
+
+  const notify = (message: string) => setToast(message);
 
   // Character card modal
   const [charModalStoryId, setCharModalStoryId] = useState<number | null>(null);
@@ -116,7 +120,7 @@ export default function HomePage({ onSelectStory }: Props) {
       updateAssetFlags(storyId, payload.groups);
     } catch (err: any) {
       if (assetModalRequestRef.current !== requestId) return;
-      alert(`加载设定组失败: ${err.message}`);
+      notify(`加载设定组失败: ${err.message}`);
     } finally {
       if (assetModalRequestRef.current !== requestId) return;
       setAssetModalLoading(false);
@@ -152,7 +156,7 @@ export default function HomePage({ onSelectStory }: Props) {
         updateAssetFlags(assetModalStoryId, result.groups);
       }
     } catch (err: any) {
-      alert(`保存设定组失败: ${err.message}`);
+      notify(`保存设定组失败: ${err.message}`);
     } finally {
       setAssetModalSaving(false);
     }
@@ -167,7 +171,7 @@ export default function HomePage({ onSelectStory }: Props) {
       syncActiveAssetDraft(result.group);
       updateAssetFlags(assetModalStoryId, result.groups);
     } catch (err: any) {
-      alert(`新增设定组失败: ${err.message}`);
+      notify(`新增设定组失败: ${err.message}`);
     }
   };
 
@@ -181,7 +185,7 @@ export default function HomePage({ onSelectStory }: Props) {
       syncActiveAssetDraft(result.groups[0]);
       updateAssetFlags(assetModalStoryId, result.groups);
     } catch (err: any) {
-      alert(`删除设定组失败: ${err.message}`);
+      notify(`删除设定组失败: ${err.message}`);
     }
   };
 
@@ -201,7 +205,7 @@ export default function HomePage({ onSelectStory }: Props) {
       replaceAssetGroup(activeAssetGroup.id, patch);
       updateAssetFlags(assetModalStoryId, assetGroups.map((g) => (g.id === activeAssetGroup.id ? { ...g, ...patch } : g)));
     } catch (err: any) {
-      alert(`上传垫图失败: ${err.message}`);
+      notify(`上传垫图失败: ${err.message}`);
     } finally {
       setAssetRefUploading(false);
     }
@@ -217,7 +221,7 @@ export default function HomePage({ onSelectStory }: Props) {
       replaceAssetGroup(activeAssetGroup.id, patch);
       updateAssetFlags(assetModalStoryId, assetGroups.map((g) => (g.id === activeAssetGroup.id ? { ...g, ...patch } : g)));
     } catch (err: any) {
-      alert(`删除垫图失败: ${err.message}`);
+      notify(`删除垫图失败: ${err.message}`);
     }
   };
 
@@ -229,7 +233,7 @@ export default function HomePage({ onSelectStory }: Props) {
       setStoryCharFlags((prev) => ({ ...prev, [charModalStoryId]: !!charModalText.trim() }));
       setCharModalStoryId(null);
     } catch (err: any) {
-      alert(`保存失败: ${err.message}`);
+      notify(`保存失败: ${err.message}`);
     } finally {
       setCharModalSaving(false);
     }
@@ -249,7 +253,7 @@ export default function HomePage({ onSelectStory }: Props) {
       setRefModalMax(r.max);
       setStoryRefFlags((prev) => ({ ...prev, [refModalStoryId]: r.images.length > 0 }));
     } catch (err: any) {
-      alert(`上传垫图失败: ${err.message}`);
+      notify(`上传垫图失败: ${err.message}`);
     } finally {
       setRefModalUploading(false);
     }
@@ -262,7 +266,7 @@ export default function HomePage({ onSelectStory }: Props) {
       setRefModalImages(r.images);
       setStoryRefFlags((prev) => ({ ...prev, [refModalStoryId]: r.images.length > 0 }));
     } catch (err: any) {
-      alert(`删除垫图失败: ${err.message}`);
+      notify(`删除垫图失败: ${err.message}`);
     }
   };
 
@@ -310,7 +314,7 @@ export default function HomePage({ onSelectStory }: Props) {
     try {
       await exportStory(s);
     } catch (err: any) {
-      alert(`导出失败: ${err.message}`);
+      notify(`导出失败: ${err.message}`);
     } finally {
       setExportingStoryId(null);
     }
@@ -329,7 +333,7 @@ export default function HomePage({ onSelectStory }: Props) {
       await loadStories();
       onSelectStory(imported);
     } catch (err: any) {
-      alert(`导入失败: ${err.message}`);
+      notify(`导入失败: ${err.message}`);
     } finally {
       setImportingStory(false);
       setImportProgress(null);
@@ -370,13 +374,13 @@ export default function HomePage({ onSelectStory }: Props) {
           prev.map((s) => (s.id === storyId ? { ...s, cover_image: coverPath } : s))
         );
       } catch (err: any) {
-        alert(`上传封面失败: ${err.message}`);
+        notify(`上传封面失败: ${err.message}`);
       } finally {
         setUploadingCover(null);
       }
     };
     reader.onerror = () => {
-      alert('读取封面文件失败');
+      notify('读取封面文件失败');
       setUploadingCover(null);
     };
     reader.readAsDataURL(file);
@@ -411,7 +415,7 @@ export default function HomePage({ onSelectStory }: Props) {
         onChange={handleImportFile}
       />
       {importProgress && (
-        <div className="fixed inset-x-0 top-4 z-[70] mx-auto w-[calc(100%-32px)] max-w-md rounded-none border border-gray-700 bg-gray-950/95 p-4 shadow-2xl backdrop-blur">
+        <div className="fixed inset-x-0 top-4 z-[70] mx-auto w-[calc(100%-32px)] max-w-md rounded-xl border border-gray-700 bg-gray-950/95 p-4 shadow-2xl backdrop-blur">
           <div className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-100">
             <Loader2 size={16} className="animate-spin text-violet-400" />
             <span>{importProgress.message}</span>
@@ -440,6 +444,7 @@ export default function HomePage({ onSelectStory }: Props) {
               <p className="text-xs text-gray-500 truncate">AI 小说 · 漫画工坊</p>
             </div>
           </div>
+          {/* 吸顶栏贴着页面顶部，冲击特效会飞出屏幕，所以这里用普通按钮 */}
           <button
             onClick={() => importFileRef.current?.click()}
             disabled={importingStory}
@@ -465,7 +470,7 @@ export default function HomePage({ onSelectStory }: Props) {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         {/* New story dialog */}
         {showNew && (
-          <div className="mb-8 bg-gray-900 border border-gray-700 rounded-none p-6 shadow-2xl">
+          <div className="mb-8 bg-gray-900 border border-gray-700 rounded-xl p-6 shadow-2xl">
             <h3 className="text-base font-semibold mb-4 flex items-center gap-2">
               <Plus size={16} className="text-violet-400" />
               创建新小说
@@ -477,7 +482,7 @@ export default function HomePage({ onSelectStory }: Props) {
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-                className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-sm
+                className="w-full px-4 py-2.5 bg-paper border border-gray-700 rounded-xl text-sm
                            placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
               />
               <textarea
@@ -485,7 +490,7 @@ export default function HomePage({ onSelectStory }: Props) {
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
                 rows={2}
-                className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-sm
+                className="w-full px-4 py-2.5 bg-paper border border-gray-700 rounded-xl text-sm
                            placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent resize-none"
               />
               <div className="flex gap-2 justify-end">
@@ -495,12 +500,7 @@ export default function HomePage({ onSelectStory }: Props) {
                 >
                   取消
                 </button>
-                <button
-                  onClick={handleCreate}
-                  className="px-5 py-2 bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] text-sm font-medium rounded-lg transition-colors"
-                >
-                  创建
-                </button>
+                <SakugaButton onClick={handleCreate}>创建</SakugaButton>
               </div>
             </div>
           </div>
@@ -512,13 +512,12 @@ export default function HomePage({ onSelectStory }: Props) {
             <BookOpenText size={56} className="mb-4 text-gray-600" />
             <p className="text-lg font-medium mb-2">还没有小说</p>
             <p className="text-sm mb-6">点击"新建小说"开始你的创作之旅</p>
-            <button
-              onClick={() => setShowNew(true)}
-              className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] text-sm font-medium rounded-lg transition-colors"
-            >
-              <Plus size={16} className="inline mr-1" />
-              新建小说
-            </button>
+            <SakugaButton onClick={() => setShowNew(true)}>
+              <span className="inline-flex items-center gap-1.5">
+                <Plus size={16} />
+                新建小说
+              </span>
+            </SakugaButton>
           </div>
         )}
 
@@ -688,7 +687,7 @@ export default function HomePage({ onSelectStory }: Props) {
           onClick={() => setAssetModalStoryId(null)}
         >
           <div
-            className="bg-gray-900 border border-gray-700 rounded-none w-full max-w-5xl shadow-2xl flex flex-col max-h-[88vh]"
+            className="bg-gray-900 border border-gray-700 rounded-xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[88vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
@@ -856,7 +855,7 @@ export default function HomePage({ onSelectStory }: Props) {
       {/* Character card modal */}
       {charModalStoryId !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4">
-          <div className="bg-gray-900 border border-gray-700 rounded-none w-full max-w-lg max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-32px)] shadow-2xl flex flex-col">
+          <div className="bg-gray-900 border border-gray-700 rounded-xl w-full max-w-lg max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-32px)] shadow-2xl flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
               <h3 className="text-sm font-semibold flex items-center gap-2">
                 <Users size={16} className="text-violet-400" />
@@ -918,7 +917,7 @@ export default function HomePage({ onSelectStory }: Props) {
           onClick={() => setRefModalStoryId(null)}
         >
           <div
-            className="bg-gray-900 border border-gray-700 rounded-none w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh]"
+            className="bg-gray-900 border border-gray-700 rounded-xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
@@ -1023,6 +1022,8 @@ export default function HomePage({ onSelectStory }: Props) {
           </div>
         </div>
       )}
+
+      <SakugaToast message={toast} kind="error" onDismiss={() => setToast(null)} />
     </div>
   );
 }

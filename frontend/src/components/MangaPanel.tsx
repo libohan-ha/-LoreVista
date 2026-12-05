@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronUp, ChevronDown, Download, ImageIcon, Loader2, Sparkles, Pencil, RefreshCw, Check, X, ImagePlus, Trash2, Square, SkipForward } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronUp, ChevronDown, ChevronRight, Download, ImageIcon, Loader2, Sparkles, Pencil, RefreshCw, Check, X, ImagePlus, Trash2, Square, SkipForward, KeyRound } from 'lucide-react';
 import {
   generateMangaStream,
   generateScenes,
@@ -15,7 +16,6 @@ import {
   saveCharacters,
   resetChapterCharacters,
   getChapterRefImages,
-  addChapterRefImage,
   deleteChapterRefImage,
   getChapterAssetGroup,
   setChapterAssetGroup,
@@ -39,10 +39,18 @@ import {
   type SceneRevisionEntry,
 } from '../api';
 import { genStore } from '../genStore';
+import { SakugaProgress } from './Sakuga';
+import { Glass } from 'glisse';
+import { BackdropControls } from './ChatBackdrop';
 
 interface Props {
   chapter: Chapter | null;
   onChapterRefresh?: (chapterId: number) => void;
+  /** 统一设置面板的开关，由右上角的设置按钮控制 */
+  settingsOpen?: boolean;
+  onSettingsOpenChange?: (open: boolean) => void;
+  /** 从设置面板打开 API Key 设置 */
+  onOpenApiKey?: () => void;
 }
 
 interface ImageItem {
@@ -55,7 +63,7 @@ type Phase = 'idle' | 'generating-scenes' | 'editing-scenes' | 'generating-image
 type SceneRevisionDraft = SceneRevisionEntry;
 const DEFAULT_IMAGE_COUNT = 10;
 
-export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
+export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, onSettingsOpenChange, onOpenApiKey }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState({ current: 0, total: DEFAULT_IMAGE_COUNT });
   const [statusMsg, setStatusMsg] = useState('');
@@ -88,8 +96,12 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
   const [refImages, setRefImages] = useState<RefImage[]>([]);
   const [refSource, setRefSource] = useState<RefSource>('none');
   const [refMax, setRefMax] = useState(4);
-  const [refUploading, setRefUploading] = useState(false);
+  const [refUploading] = useState(false);
   const [refModalOpen, setRefModalOpen] = useState(false);
+  const [innerSettingsOpen, setInnerSettingsOpen] = useState(false);
+  const mangaSettingsOpen = settingsOpen ?? innerSettingsOpen;
+  const setMangaSettingsOpen = (next: boolean) =>
+    onSettingsOpenChange ? onSettingsOpenChange(next) : setInnerSettingsOpen(next);
   const [colorMode, setColorModeState] = useState<ColorMode>('bw');
   const [imageCount, setImageCountState] = useState(DEFAULT_IMAGE_COUNT);
   const [imageDisplayMode, setImageDisplayModeState] = useState<ImageDisplayMode>('thumbnail');
@@ -710,143 +722,6 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
           第 {chapter?.chapter_number ?? '–'} 话 · 漫画
         </h2>
         <div className="flex items-center gap-1.5 md:gap-2 flex-wrap justify-end">
-          {assetGroups.length > 0 && (
-            <select
-              value={selectedAssetGroupId ?? ''}
-              onChange={(e) => handleSelectAssetGroup(e.target.value)}
-              disabled={!chapter || generating || assetGroupSaving}
-              className="max-w-[160px] px-2 py-1.5 text-xs font-medium rounded-md bg-gray-800 text-gray-300 border border-gray-700 outline-none focus:border-violet-500 transition-colors disabled:opacity-50"
-              title="选择本话继承的全局角色卡和垫图组"
-            >
-              {assetGroups.map((group) => (
-                <option key={group.id ?? 'default'} value={group.id ?? ''}>
-                  {group.is_default ? '默认组' : group.name}
-                </option>
-              ))}
-            </select>
-          )}
-          {/* 垫图 (Reference Images, 多图) */}
-          <div className="flex items-center gap-1">
-            <input
-              ref={refFileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file || !chapter) return;
-                setRefUploading(true);
-                try {
-                  const reader = new FileReader();
-                  const b64 = await new Promise<string>((resolve) => {
-                    reader.onload = () => resolve((reader.result as string).split(',')[1]);
-                    reader.readAsDataURL(file);
-                  });
-                  const r = await addChapterRefImage(chapter.id, b64);
-                  setRefImages(r.images);
-                  setRefSource(r.source ?? 'chapter');
-                  setRefMax(r.max);
-                } catch (err: any) {
-                  setErrorMsg(`上传垫图失败: ${err.message}`);
-                } finally {
-                  setRefUploading(false);
-                  e.target.value = '';
-                }
-              }}
-            />
-            <button
-              onClick={() => setRefModalOpen(true)}
-              disabled={!chapter}
-              className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors
-                ${refImages.length > 0
-                    ? 'bg-emerald-900/50 hover:bg-emerald-800 text-emerald-300 border border-emerald-700'
-                    : 'bg-gray-800 hover:bg-gray-700 text-gray-300'
-                } disabled:opacity-40`}
-              title={
-                refImages.length > 0
-                    ? refSource === 'story' || refSource === 'asset_group'
-                      ? `全局垫图 ${refImages.length} 张· 点击查看/管理`
-                      : `已设置 ${refImages.length} 张垫图· 点击查看/管理`
-                    : '点击上传垫图参考'
-              }
-            >
-              <ImagePlus size={13} />
-              {refImages.length > 0
-                  ? refSource === 'story' || refSource === 'asset_group'
-                    ? `全局垫图 ${refImages.length}`
-                    : `已垫图 ${refImages.length}`
-                  : '垫图'}
-            </button>
-          </div>
-          {/* Image count selector */}
-          {!generating && (phase === 'idle' || phase === 'editing-scenes') && (
-            <select
-              value={imageCount}
-              onChange={async (e) => {
-                const count = Number(e.target.value);
-                const previous = imageCount;
-                setImageCountState(count);
-                if (chapter) {
-                  try {
-                    await setImageCount(chapter.id, count);
-                  } catch (err: any) {
-                    setImageCountState(previous);
-                    setErrorMsg(`保存生成张数失败: ${err.message}`);
-                  }
-                }
-              }}
-              disabled={!canChangeImageCount}
-              className="px-2 py-1.5 text-xs font-medium rounded-md bg-gray-800 text-gray-300 border border-gray-700 outline-none focus:border-violet-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              title={canChangeImageCount ? '生成张数' : '已有分镜或图片时不能修改生成张数'}
-            >
-              {ALLOWED_IMAGE_COUNTS.map((n) => (
-                <option key={n} value={n}>{n}张</option>
-              ))}
-            </select>
-          )}
-          {chapter && (
-            <select
-              value={imageDisplayMode}
-              onChange={async (e) => {
-                if (!chapter) return;
-                const mode = e.target.value as ImageDisplayMode;
-                const previous = imageDisplayMode;
-                setImageDisplayModeState(mode);
-                setImageDisplaySaving(true);
-                try {
-                  await setImageDisplayMode(chapter.id, mode);
-                } catch (err: any) {
-                  setImageDisplayModeState(previous);
-                  setErrorMsg(`保存展示清晰度失败: ${err.message}`);
-                } finally {
-                  setImageDisplaySaving(false);
-                }
-              }}
-              disabled={imageDisplaySaving}
-              className="px-2 py-1.5 text-xs font-medium rounded-md bg-gray-800 text-gray-300 border border-gray-700 outline-none focus:border-violet-500 transition-colors disabled:opacity-50 cursor-pointer"
-              title="缩略图加载更快，原图显示更清晰但更耗流量"
-            >
-              <option value="thumbnail">缩略图展示</option>
-              <option value="original">原图展示</option>
-            </select>
-          )}
-          {hasImages && (
-            <button
-              onClick={() => {
-                displayImages.forEach((img) => {
-                  const a = document.createElement('a');
-                  a.href = mangaImageUrl(img.image_path);
-                  a.download = `panel_${img.image_number.toString().padStart(2, '0')}.png`;
-                  a.click();
-                });
-              }}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md
-                         bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors"
-            >
-              <Download size={13} />
-              下载
-            </button>
-          )}
           {!generating && (phase === 'idle' || phase === 'editing-scenes') && (
             <button
               onClick={handleGenerateScenes}
@@ -975,22 +850,11 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
             </div>
           </div>
           <div className="w-full h-3 bg-gray-800 rounded-full overflow-hidden relative">
-            <div
-              className="h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden"
-              style={{
-                width: `${Math.max((liveProgress.current / liveProgress.total) * 100, 2)}%`,
-                background: 'linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b)',
-                boxShadow: '0 0 12px rgba(245, 158, 11, 0.5)',
-              }}
-            >
-              <div
-                className="absolute inset-0 animate-[barbershop_1s_linear_infinite]"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(115deg, transparent, transparent 8px, rgba(255,255,255,0.15) 8px, rgba(255,255,255,0.15) 16px)',
-                }}
-              />
-            </div>
+            <SakugaProgress
+              value={liveProgress.current / liveProgress.total}
+              label="漫画生成进度"
+              className="w-full"
+            />
           </div>
           <div className="flex justify-between mt-2 text-[10px] text-gray-600">
             {Array.from({ length: liveProgress.total }, (_, i) => (
@@ -1375,29 +1239,41 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
           onClick={() => setLightboxIdx(-1)}
         >
           {/* Close */}
-          <button
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
+          <Glass
+            variant="clear"
+            interactive
+            className="absolute top-4 right-4 p-2 text-white z-10"
+            style={{ borderRadius: '50%' }}
             onClick={(e) => { e.stopPropagation(); setLightboxIdx(-1); }}
+            role="button"
+            tabIndex={0}
+            aria-label="关闭"
           >
             <X size={24} />
-          </button>
+          </Glass>
           {/* Counter and zoom status */}
-          <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
-            <div className="px-3 py-1 bg-white/10 rounded-full text-sm text-white font-mono">
+          <div className="absolute top-4 left-4 flex items-center gap-2 z-10 pointer-events-none">
+            <Glass variant="clear" className="px-3 py-1 text-sm text-white font-mono" style={{ borderRadius: 999 }}>
               {lightboxImg.image_number} / {imageCount}
-            </div>
-            <div className="px-3 py-1 bg-white/10 rounded-full text-xs text-gray-200 font-mono">
+            </Glass>
+            <Glass variant="clear" className="px-3 py-1 text-xs text-gray-200 font-mono" style={{ borderRadius: 999 }}>
               {Math.round(lightboxZoom * 100)}%
-            </div>
+            </Glass>
           </div>
           {/* Nav up */}
           {lightboxIdx > 0 && (
-            <button
-              className="absolute top-16 left-1/2 -translate-x-1/2 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
+            <Glass
+              variant="clear"
+              interactive
+              className="absolute top-16 left-1/2 -translate-x-1/2 p-2 text-white z-10"
+              style={{ borderRadius: '50%' }}
               onClick={(e) => { e.stopPropagation(); handleLightboxNav('prev'); }}
+              role="button"
+              tabIndex={0}
+              aria-label="上一张"
             >
               <ChevronUp size={20} />
-            </button>
+            </Glass>
           )}
           {/* Image */}
           <img
@@ -1409,17 +1285,191 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
           />
           {/* Nav down */}
           {lightboxIdx < displayImages.length - 1 && (
-            <button
-              className="absolute bottom-16 left-1/2 -translate-x-1/2 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
+            <Glass
+              variant="clear"
+              interactive
+              className="absolute bottom-16 left-1/2 -translate-x-1/2 p-2 text-white z-10"
+              style={{ borderRadius: '50%' }}
               onClick={(e) => { e.stopPropagation(); handleLightboxNav('next'); }}
+              role="button"
+              tabIndex={0}
+              aria-label="下一张"
             >
               <ChevronDown size={20} />
-            </button>
+            </Glass>
           )}
         </div>
       )}
 
       {/* Reference images management modal */}
+      {/* 漫画设置：原来散在面板顶部的那排控件 */}
+      {mangaSettingsOpen && createPortal((
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={() => setMangaSettingsOpen(false)}
+        >
+          <div
+            className="w-full max-w-md max-h-[85vh] flex flex-col bg-gray-900 border border-gray-800 rounded-xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
+              <h3 className="text-sm font-semibold text-gray-100">设置</h3>
+              <button
+                onClick={() => setMangaSettingsOpen(false)}
+                className="p-1.5 text-gray-500 hover:text-gray-100 transition-colors"
+                aria-label="关闭"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="space-y-4 overflow-y-auto px-5 py-5">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-gray-300">模型服务</label>
+                <button
+                  onClick={() => {
+                    setMangaSettingsOpen(false);
+                    onOpenApiKey?.();
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-lg
+                             bg-gray-800 hover:bg-gray-700 text-gray-200 transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <KeyRound size={14} />
+                    API Key 设置
+                  </span>
+                  <ChevronRight size={14} className="text-gray-500" />
+                </button>
+                <p className="text-[11px] text-gray-500">对话模型和图片生成服务的密钥</p>
+              </div>
+
+              {assetGroups.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-gray-300">设定组</label>
+                  <select
+                    value={selectedAssetGroupId ?? ''}
+                    onChange={(e) => handleSelectAssetGroup(e.target.value)}
+                    disabled={!chapter || generating || assetGroupSaving}
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-gray-800 text-gray-100 border border-gray-700 outline-none focus:border-violet-500 disabled:opacity-50"
+                  >
+                    {assetGroups.map((group) => (
+                      <option key={group.id ?? 'default'} value={group.id ?? ''}>
+                        {group.is_default ? '默认组' : group.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-gray-500">本话继承的角色卡和垫图组</p>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-gray-300">垫图</label>
+                <button
+                  onClick={() => {
+                    setMangaSettingsOpen(false);
+                    setRefModalOpen(true);
+                  }}
+                  disabled={!chapter}
+                  className={`w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 ${
+                    refImages.length > 0
+                      ? 'bg-emerald-900/50 hover:bg-emerald-800 text-emerald-300 border border-emerald-700'
+                      : 'bg-gray-800 hover:bg-gray-700 text-gray-300'
+                  }`}
+                >
+                  <ImagePlus size={14} />
+                  {refImages.length > 0
+                    ? refSource === 'story' || refSource === 'asset_group'
+                      ? `全局垫图 ${refImages.length} 张`
+                      : `已设置 ${refImages.length} 张`
+                    : '上传垫图参考'}
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-gray-300">生成张数</label>
+                <select
+                  value={imageCount}
+                  onChange={async (e) => {
+                    const count = Number(e.target.value);
+                    const previous = imageCount;
+                    setImageCountState(count);
+                    if (chapter) {
+                      try {
+                        await setImageCount(chapter.id, count);
+                      } catch (err: any) {
+                        setImageCountState(previous);
+                        setErrorMsg(`保存生成张数失败: ${err.message}`);
+                      }
+                    }
+                  }}
+                  disabled={!canChangeImageCount}
+                  className="w-full px-3 py-2 text-sm rounded-lg bg-gray-800 text-gray-100 border border-gray-700 outline-none focus:border-violet-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {ALLOWED_IMAGE_COUNTS.map((n) => (
+                    <option key={n} value={n}>{n} 张</option>
+                  ))}
+                </select>
+                {canChangeImageCount ? null : (
+                  <p className="text-[11px] text-gray-500">已有分镜或图片时不能修改</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-gray-300">显示清晰度</label>
+                <select
+                  value={imageDisplayMode}
+                  onChange={async (e) => {
+                    if (!chapter) return;
+                    const mode = e.target.value as ImageDisplayMode;
+                    const previous = imageDisplayMode;
+                    setImageDisplayModeState(mode);
+                    setImageDisplaySaving(true);
+                    try {
+                      await setImageDisplayMode(chapter.id, mode);
+                    } catch (err: any) {
+                      setImageDisplayModeState(previous);
+                      setErrorMsg(`保存展示清晰度失败: ${err.message}`);
+                    } finally {
+                      setImageDisplaySaving(false);
+                    }
+                  }}
+                  disabled={imageDisplaySaving}
+                  className="w-full px-3 py-2 text-sm rounded-lg bg-gray-800 text-gray-100 border border-gray-700 outline-none focus:border-violet-500 disabled:opacity-50"
+                >
+                  <option value="thumbnail">缩略图展示</option>
+                  <option value="original">原图展示</option>
+                </select>
+                <p className="text-[11px] text-gray-500">缩略图加载更快，原图更清晰但更耗流量</p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-gray-300">下载本话漫画</label>
+                <button
+                  onClick={() => {
+                    displayImages.forEach((img) => {
+                      const a = document.createElement('a');
+                      a.href = mangaImageUrl(img.image_path);
+                      a.download = `panel_${img.image_number.toString().padStart(2, '0')}.png`;
+                      a.click();
+                    });
+                  }}
+                  disabled={!hasImages}
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg
+                             bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors disabled:opacity-40"
+                >
+                  <Download size={14} />
+                  {hasImages ? `下载全部 ${displayImages.length} 张` : '还没有图片'}
+                </button>
+              </div>
+
+              <div className="space-y-1.5 border-t border-gray-800 pt-4">
+                <label className="text-xs font-medium text-gray-300">聊天背景</label>
+                <BackdropControls />
+              </div>
+            </div>
+          </div>
+        </div>
+      ), document.body)}
+
       {refineModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setRefineModalOpen(false)}>
           <div className="w-full max-w-xl bg-gray-900 border border-gray-800 rounded-lg shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -1450,13 +1500,13 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
           </div>
         </div>
       )}
-      {refModalOpen && (
+      {refModalOpen && createPortal((
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           onClick={() => setRefModalOpen(false)}
         >
           <div
-            className="w-full max-w-2xl bg-gray-900 border border-gray-800 rounded-none shadow-2xl max-h-[85vh] flex flex-col"
+            className="w-full max-w-2xl bg-gray-900 border border-gray-800 rounded-xl shadow-2xl max-h-[85vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 border-b border-gray-800">
@@ -1563,7 +1613,7 @@ export default function MangaPanel({ chapter, onChapterRefresh }: Props) {
             </div>
           </div>
         </div>
-      )}
+      ), document.body)}
     </div>
   );
 }
