@@ -229,6 +229,97 @@ h1, h2, h3, h4, .font-serif-sc {
   background-size: 22px 22px;
 }
 
+/* ── 书架首页 ── */
+/* 马善政毛笔字（SIL OFL 1.1，见 assets/fonts/MaShanZheng-OFL.txt），只保留首页标题用到的字 */
+@font-face {
+  font-family: "LV Brush";
+  src: url("./assets/fonts/lv-brush.woff2") format("woff2");
+  font-display: swap;
+}
+.font-brush {
+  font-family: "LV Brush", var(--font-serif);
+  font-weight: 400;
+}
+
+/* 漫画里的集中线：从画面中心向外放射，中间留空 */
+.lv-speedlines {
+  position: absolute;
+  inset: -38% -42%;
+  pointer-events: none;
+  background:
+    repeating-conic-gradient(from 3deg at 50% 50%, transparent 0deg 3.1deg, color-mix(in oklch, var(--ink) 55%, transparent) 3.1deg 3.5deg),
+    repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 7.3deg, color-mix(in oklch, var(--ink) 40%, transparent) 7.3deg 7.6deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 44%, #000 72%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 44%, #000 72%, transparent 100%);
+  opacity: 0.32;
+  animation: lvSpeedPulse 3.2s ease-in-out infinite;
+}
+@keyframes lvSpeedPulse {
+  0%, 100% { transform: scale(1); opacity: 0.32; }
+  50% { transform: scale(1.025); opacity: 0.42; }
+}
+
+/* 朱红印章 */
+.lv-seal {
+  padding: 0.18em 0.32em 0.1em;
+  font-size: clamp(22px, 2.6vw, 30px);
+  line-height: 1;
+  color: var(--accent);
+  border: 3px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in oklch, var(--paper) 70%, transparent);
+  writing-mode: vertical-rl;
+  letter-spacing: 0.06em;
+  box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--paper) 85%, transparent);
+  filter: url(#lv-seal-rough);
+}
+
+.lv-cta {
+  box-shadow: 0 14px 30px -12px color-mix(in oklch, var(--accent) 75%, transparent);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), background-color 220ms;
+}
+.lv-cta:hover {
+  transform: translateY(-2px);
+  background-color: var(--accent-deep);
+  box-shadow: 0 20px 36px -12px color-mix(in oklch, var(--accent) 80%, transparent);
+}
+.lv-cta:active { transform: translateY(0); }
+
+/* 首页纸面：极淡的网点从右上角落下来 */
+.lv-home-ground {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in oklch, var(--ink) 16%, transparent) 1.1px, transparent 1.5px);
+  background-size: 11px 11px;
+  -webkit-mask: radial-gradient(ellipse 60% 55% at 88% 8%, #000, transparent 70%);
+  mask: radial-gradient(ellipse 60% 55% at 88% 8%, #000, transparent 70%);
+}
+
+/* 斜着的墨色字带，一直往左走 */
+@keyframes lvMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.lv-marquee { animation: lvMarquee 32s linear infinite; }
+
+/* 书架上的书：底下垫两张纸，像一叠稿子 */
+.lv-book { position: relative; isolation: isolate; }
+.lv-book::before,
+.lv-book::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: var(--paper-2);
+  border: 1px solid color-mix(in oklch, var(--ink) 12%, transparent);
+  transition: transform 420ms var(--ease-out);
+}
+.lv-book::before { transform: translate(5px, 4px) rotate(1.4deg); }
+.lv-book::after { transform: translate(9px, 8px) rotate(2.6deg); z-index: -1; }
+.group:hover .lv-book::before { transform: translate(8px, 5px) rotate(3deg); }
+.group:hover .lv-book::after { transform: translate(15px, 9px) rotate(5.5deg); }
+
 /* 等图时的墨晕：几团墨在纸上慢慢洇开、收回，正在画的那格墨更浓 */
 @keyframes inkBloom {
   0%   { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
@@ -264,7 +355,7 @@ h1, h2, h3, h4, .font-serif-sc {
 
 @media (prefers-reduced-motion: reduce) {
   .aurora-blob-1, .aurora-blob-2, .aurora-blob-3, .text-shimmer,
-  .ink-wash > span, .ink-text-in {
+  .ink-wash > span, .ink-text-in, .lv-speedlines, .lv-marquee {
     animation: none;
   }
   .ink-wash > span { opacity: 0.3; transform: translate(-50%, -50%); }
