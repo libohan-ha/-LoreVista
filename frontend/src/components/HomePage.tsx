@@ -37,6 +37,13 @@ import {
   type AssetGroup,
 } from '../api';
 import { SakugaButton, SakugaToast } from './Sakuga';
+import { motion, AnimatePresence } from 'motion/react';
+import { BorderBeam } from 'border-beam';
+import { TiltedBookCard } from './ui/TiltedBookCard';
+import { SpotlightPanel } from './ui/SpotlightPanel';
+import { BlurText } from './ui/BlurText';
+import { RippleButton } from './ui/RippleButton';
+import { StudioAuroraBackground } from './ui/StudioAuroraBackground';
 
 interface Props {
   onSelectStory: (story: Story) => void;
@@ -399,7 +406,8 @@ export default function HomePage({ onSelectStory }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100">
+    <div className="relative min-h-screen text-gray-100 overflow-x-clip">
+      <StudioAuroraBackground intensity="hero" />
       <input
         ref={fileRef}
         type="file"
@@ -415,9 +423,9 @@ export default function HomePage({ onSelectStory }: Props) {
         onChange={handleImportFile}
       />
       {importProgress && (
-        <div className="fixed inset-x-0 top-4 z-[70] mx-auto w-[calc(100%-32px)] max-w-md rounded-xl border border-gray-700 bg-gray-950/95 p-4 shadow-2xl backdrop-blur">
+        <div className="fixed inset-x-0 top-4 z-[70] mx-auto w-[calc(100%-32px)] max-w-md rounded-2xl studio-modal p-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-100">
-            <Loader2 size={16} className="animate-spin text-violet-400" />
+            <Loader2 size={16} className="animate-spin text-violet-500" />
             <span>{importProgress.message}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-gray-800">
@@ -433,218 +441,340 @@ export default function HomePage({ onSelectStory }: Props) {
       )}
 
       {/* Header */}
-      <header className="border-b-2 border-gray-100 bg-gray-950 sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-2">
+      <header className="studio-bar border-b border-gray-700/70 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-violet-600 flex items-center justify-center">
-              <Sparkles size={18} className="text-[oklch(97%_0.02_85)]" />
-            </div>
+            <motion.div
+              whileHover={{ rotate: -6, scale: 1.06 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+              className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-violet-700 shadow-[0_6px_18px_-6px_rgba(196,60,40,0.65)] flex items-center justify-center shrink-0"
+            >
+              <Sparkles size={17} className="text-[oklch(97%_0.02_85)]" />
+            </motion.div>
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-tight">LoreVista</h1>
-              <p className="text-xs text-gray-500 truncate">AI 小说 · 漫画工坊</p>
+              <h1 className="text-lg font-bold tracking-tight leading-none">LoreVista</h1>
+              <p className="text-[11px] text-gray-500 mt-1 truncate tracking-wide">AI 小说 · 漫画工坊</p>
             </div>
           </div>
-          {/* 吸顶栏贴着页面顶部，冲击特效会飞出屏幕，所以这里用普通按钮 */}
-          <button
-            onClick={() => importFileRef.current?.click()}
-            disabled={importingStory}
-            className="ml-auto flex items-center gap-1.5 px-3 py-2.5 border border-gray-100 whitespace-nowrap shrink-0
-                       hover:bg-gray-100 text-gray-100 text-sm font-medium rounded-md transition-colors disabled:opacity-40"
-            title="导入整本作品"
-          >
-            {importingStory ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-            导入
-          </button>
-          <button
-            onClick={() => setShowNew(true)}
-            className="flex items-center gap-1.5 px-3 py-2.5 bg-violet-600 hover:bg-violet-700 whitespace-nowrap shrink-0
-                       text-[oklch(97%_0.02_85)] text-sm font-bold rounded-md transition-colors"
-          >
-            <Plus size={16} />
-            新建小说
-          </button>
+
+          <div className="ml-auto flex items-center gap-2.5">
+            <RippleButton
+              onClick={() => importFileRef.current?.click()}
+              disabled={importingStory}
+              rippleColor="rgba(30, 24, 20, 0.12)"
+              className="flex items-center gap-1.5 px-3.5 py-2 border border-gray-700 bg-gray-950/75 hover:bg-gray-900 text-gray-100 text-xs sm:text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-40 whitespace-nowrap shrink-0"
+              title="导入整本作品"
+            >
+              {importingStory ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+              导入作品
+            </RippleButton>
+            <BorderBeam
+              size="sm"
+              colorVariant="sunset"
+              theme="light"
+              duration={4.2}
+              borderRadius={12}
+              strength={0.68}
+              glowSize={0.75}
+            >
+              <RippleButton
+                onClick={() => setShowNew(true)}
+                className="flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 whitespace-nowrap shrink-0
+                           text-[oklch(97%_0.02_85)] text-xs sm:text-sm font-semibold rounded-xl shadow-[0_6px_20px_-6px_rgba(196,60,40,0.55)] transition-colors"
+              >
+                <Plus size={16} />
+                新建小说
+              </RippleButton>
+            </BorderBeam>
+          </div>
         </div>
       </header>
 
       {/* Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {/* New story dialog */}
-        {showNew && (
-          <div className="mb-8 bg-gray-900 border border-gray-700 rounded-xl p-6 shadow-2xl">
-            <h3 className="text-base font-semibold mb-4 flex items-center gap-2">
-              <Plus size={16} className="text-violet-400" />
-              创建新小说
-            </h3>
-            <div className="space-y-3">
-              <input
-                autoFocus
-                placeholder="小说名称"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-                className="w-full px-4 py-2.5 bg-paper border border-gray-700 rounded-xl text-sm
-                           placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-              />
-              <textarea
-                placeholder="简短描述（可选）"
-                value={newDesc}
-                onChange={(e) => setNewDesc(e.target.value)}
-                rows={2}
-                className="w-full px-4 py-2.5 bg-paper border border-gray-700 rounded-xl text-sm
-                           placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent resize-none"
-              />
-              <div className="flex gap-2 justify-end">
-                <button
-                  onClick={() => setShowNew(false)}
-                  className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                >
-                  取消
-                </button>
-                <SakugaButton onClick={handleCreate}>创建</SakugaButton>
-              </div>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20">
+        {/* Studio Editorial Hero Band */}
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-gray-700/60 pb-6"
+        >
+          <div className="space-y-2 max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-violet-600/25 bg-violet-950/80 px-3 py-1 text-[11px] font-medium text-violet-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-500 animate-pulse" />
+              纸与墨 · AI 叙事与分镜画室
             </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-50 leading-tight">
+              <BlurText text="把灵感写成故事，把故事画成分镜" />
+            </h2>
+            <p className="text-sm text-gray-500 leading-relaxed">
+              选择一部作品继续连载，或新建故事与 AI 对话共创、设定角色卡并一键生成漫画分镜。
+            </p>
           </div>
-        )}
+
+          <div className="flex items-center gap-3 shrink-0">
+            <SpotlightPanel className="studio-card rounded-2xl px-4 py-2.5">
+              <div className="text-[11px] text-gray-500">书架藏书</div>
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-2xl font-serif-sc font-bold tabular-nums text-gray-50">{stories.length}</span>
+                <span className="text-xs text-gray-500">部作品</span>
+              </div>
+            </SpotlightPanel>
+            <SpotlightPanel className="studio-card rounded-2xl px-4 py-2.5">
+              <div className="text-[11px] text-gray-500">已设角色卡</div>
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-2xl font-serif-sc font-bold tabular-nums text-violet-500">
+                  {Object.values(storyCharFlags).filter(Boolean).length}
+                </span>
+                <span className="text-xs text-gray-500">部</span>
+              </div>
+            </SpotlightPanel>
+          </div>
+        </motion.section>
+
+        {/* New story dialog */}
+        <AnimatePresence>
+          {showNew && (
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.985 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="mb-8"
+            >
+              <BorderBeam size="md" colorVariant="sunset" theme="light" duration={5} borderRadius={18} strength={0.55}>
+                <div className="studio-card rounded-[18px] p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base font-semibold flex items-center gap-2 text-gray-50">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-950 text-violet-500">
+                        <Plus size={15} />
+                      </span>
+                      创建新小说
+                    </h3>
+                    <button
+                      onClick={() => setShowNew(false)}
+                      className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-800 hover:text-gray-100 transition-colors"
+                      aria-label="关闭"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    <input
+                      autoFocus
+                      placeholder="给你的故事起个名字，例如：星海拾遗录"
+                      value={newTitle}
+                      onChange={(e) => setNewTitle(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+                      className="w-full px-4 py-2.5 bg-gray-950/90 border border-gray-700 rounded-xl text-sm text-gray-100
+                                 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition-all"
+                    />
+                    <textarea
+                      placeholder="简短世界观或故事梗概（可选）"
+                      value={newDesc}
+                      onChange={(e) => setNewDesc(e.target.value)}
+                      rows={2}
+                      className="w-full px-4 py-2.5 bg-gray-950/90 border border-gray-700 rounded-xl text-sm text-gray-100
+                                 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition-all resize-none"
+                    />
+                    <div className="flex gap-2 justify-end pt-1">
+                      <button
+                        onClick={() => setShowNew(false)}
+                        className="px-4 py-2 text-sm text-gray-400 hover:text-gray-100 hover:bg-gray-800/70 rounded-xl transition-colors"
+                      >
+                        取消
+                      </button>
+                      <SakugaButton onClick={handleCreate}>创建作品</SakugaButton>
+                    </div>
+                  </div>
+                </div>
+              </BorderBeam>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Empty state */}
         {stories.length === 0 && !showNew && (
-          <div className="flex flex-col items-center justify-center py-32 text-gray-500">
-            <BookOpenText size={56} className="mb-4 text-gray-600" />
-            <p className="text-lg font-medium mb-2">还没有小说</p>
-            <p className="text-sm mb-6">点击"新建小说"开始你的创作之旅</p>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="studio-card rounded-3xl flex flex-col items-center justify-center py-24 px-6 text-center"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-violet-950 border border-violet-600/20 flex items-center justify-center mb-5 text-violet-500">
+              <BookOpenText size={32} />
+            </div>
+            <p className="text-xl font-serif-sc font-semibold text-gray-50 mb-2">书架还是空的</p>
+            <p className="text-sm text-gray-500 mb-6 max-w-sm">点击下方按钮创建第一部作品，开启小说共创与漫画分镜之旅。</p>
             <SakugaButton onClick={() => setShowNew(true)}>
               <span className="inline-flex items-center gap-1.5">
                 <Plus size={16} />
                 新建小说
               </span>
             </SakugaButton>
-          </div>
+          </motion.div>
         )}
 
         {/* Story cards grid */}
         {stories.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-7">
             {stories.map((s, index) => (
-              <div
+              <motion.div
                 key={s.id}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.42, delay: Math.min(index * 0.06, 0.36), ease: [0.22, 1, 0.36, 1] }}
                 className="group flex flex-col"
               >
-                {/* Cover */}
-                <div
-                  className="plate relative aspect-[3/4] cursor-pointer"
-                  onClick={() => handleCoverClick(s.id)}
-                >
-                  {s.cover_image ? (
-                    <img
-                      src={mangaThumbUrl(s.cover_image, 720)!}
-                      alt={s.title}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-gray-500 group-hover:text-gray-600 transition-colors">
-                      <ImagePlus size={32} className="mb-2" />
-                      <span className="text-xs">点击上传封面</span>
+                {/* 3D Tilted Book Cover */}
+                <TiltedBookCard maxTilt={7} className="rounded-xl">
+                  <div
+                    className="plate relative aspect-[3/4] rounded-xl cursor-pointer"
+                    onClick={() => handleCoverClick(s.id)}
+                  >
+                    {s.cover_image ? (
+                      <img
+                        src={mangaThumbUrl(s.cover_image, 720)!}
+                        alt={s.title}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="manga-draft-grid flex flex-col items-center justify-center h-full px-4 text-center bg-gradient-to-br from-[oklch(93%_0.015_85)] via-[oklch(90%_0.018_78)] to-[oklch(86%_0.024_62)] text-gray-500 group-hover:text-gray-300 transition-colors">
+                        <div className="w-12 h-12 rounded-2xl bg-gray-950/80 border border-gray-700/80 flex items-center justify-center mb-3 shadow-sm group-hover:scale-105 group-hover:border-violet-500/40 transition-all">
+                          <ImagePlus size={22} className="text-violet-500/80" />
+                        </div>
+                        <span className="text-xs font-medium text-gray-400">点击上传封面</span>
+                        <span className="text-[10px] text-gray-600 mt-1">建议 3:4 竖版插画</span>
+                      </div>
+                    )}
+
+                    {/* Volume badge */}
+                    <span className="absolute left-2.5 top-2.5 px-2 py-0.5 rounded-md bg-gray-100/90 backdrop-blur-sm text-gray-950 text-[11px] font-bold tabular-nums shadow-sm">
+                      VOL.{String(stories.length - index).padStart(2, '0')}
+                    </span>
+
+                    {/* Status badges (char card / ref images) */}
+                    {(storyCharFlags[s.id] || storyRefFlags[s.id]) && (
+                      <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
+                        {storyCharFlags[s.id] && (
+                          <span
+                            className="px-1.5 py-0.5 rounded-md bg-black/55 backdrop-blur-sm text-[10px] font-medium text-emerald-200 border border-white/15"
+                            title="已设定角色卡"
+                          >
+                            角色卡
+                          </span>
+                        )}
+                        {storyRefFlags[s.id] && (
+                          <span
+                            className="px-1.5 py-0.5 rounded-md bg-black/55 backdrop-blur-sm text-[10px] font-medium text-amber-200 border border-white/15"
+                            title="已设定垫图"
+                          >
+                            垫图
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Floating action glass dock on hover */}
+                    <div className="hidden lg:flex absolute inset-x-2.5 bottom-2.5 items-center justify-between gap-0.5 px-2 py-1.5 rounded-xl
+                                    bg-black/68 backdrop-blur-md border border-white/15 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0 transition-all duration-200">
+                      <span className="text-[10px] text-white/70 pl-1">换封面</span>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openAssetGroupModal(s.id);
+                          }}
+                          className={`p-1.5 rounded-lg hover:bg-white/15 transition-colors ${
+                            storyCharFlags[s.id]
+                              ? 'text-emerald-300'
+                              : 'text-white/75 hover:text-white'
+                          }`}
+                          title={storyCharFlags[s.id] ? '角色卡（已设定）' : '设置角色卡'}
+                        >
+                          <Users size={13} />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openAssetGroupModal(s.id);
+                          }}
+                          className={`p-1.5 rounded-lg hover:bg-white/15 transition-colors ${
+                            storyRefFlags[s.id]
+                              ? 'text-amber-300'
+                              : 'text-white/75 hover:text-white'
+                          }`}
+                          title={storyRefFlags[s.id] ? '默认垫图（已设定）' : '设置默认垫图'}
+                        >
+                          <ImagePlus size={13} />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleExport(s);
+                          }}
+                          disabled={exportingStoryId === s.id}
+                          className="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/15 transition-colors disabled:opacity-40"
+                          title="导出整本作品"
+                        >
+                          {exportingStoryId === s.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startEdit(s);
+                          }}
+                          className="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/15 transition-colors"
+                          title="编辑"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(s.id);
+                          }}
+                          className="p-1.5 rounded-lg text-white/75 hover:text-red-300 hover:bg-red-500/20 transition-colors"
+                          title="删除"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
-                  )}
-                  <span className="absolute left-0 top-0 px-2 py-0.5 bg-gray-100 text-gray-950 text-xs font-bold tabular-nums">
-                    {String(stories.length - index).padStart(2, '0')}
-                  </span>
-                  <div className="hidden lg:flex absolute inset-x-0 bottom-0 items-center justify-end gap-0.5 px-1.5 py-1.5
-                                  bg-black/60 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openAssetGroupModal(s.id);
-                      }}
-                      className={`p-1.5 transition-colors ${
-                        storyCharFlags[s.id]
-                          ? 'text-emerald-300 hover:text-emerald-200'
-                          : 'text-white/70 hover:text-white'
-                      }`}
-                      title={storyCharFlags[s.id] ? '角色卡（已设定）' : '设置角色卡'}
-                    >
-                      <Users size={14} />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openAssetGroupModal(s.id);
-                      }}
-                      className={`p-1.5 transition-colors ${
-                        storyRefFlags[s.id]
-                          ? 'text-amber-300 hover:text-amber-200'
-                          : 'text-white/70 hover:text-white'
-                      }`}
-                      title={storyRefFlags[s.id] ? '默认垫图（已设定）' : '设置默认垫图'}
-                    >
-                      <ImagePlus size={14} />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleExport(s);
-                      }}
-                      disabled={exportingStoryId === s.id}
-                      className="p-1.5 text-white/70 hover:text-white transition-colors disabled:opacity-40"
-                      title="导出整本作品"
-                    >
-                      {exportingStoryId === s.id ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        startEdit(s);
-                      }}
-                      className="p-1.5 text-white/70 hover:text-white transition-colors"
-                      title="编辑"
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(s.id);
-                      }}
-                      className="p-1.5 text-white/70 hover:text-red-300 transition-colors"
-                      title="删除"
-                    >
-                      <Trash2 size={14} />
-                    </button>
                   </div>
-                </div>
+                </TiltedBookCard>
 
                 {/* Info */}
-                <div className="pt-2.5 flex-1 flex flex-col">
+                <div className="pt-3 flex-1 flex flex-col">
                   {editingId === s.id ? (
-                    <div className="space-y-2">
+                    <div className="space-y-2 studio-card rounded-xl p-2.5">
                       <input
                         autoFocus
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
-                        className="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-sm
-                                   focus:outline-none focus:ring-2 focus:ring-violet-500"
+                        className="w-full px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-lg text-sm
+                                   focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                       />
                       <textarea
                         value={editDesc}
                         onChange={(e) => setEditDesc(e.target.value)}
                         rows={2}
-                        className="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-sm
-                                   focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"
+                        className="w-full px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-lg text-sm
+                                   focus:outline-none focus:ring-2 focus:ring-violet-500/40 resize-none"
                         placeholder="简短描述（可选）"
                       />
                       <div className="flex gap-1 justify-end">
                         <button
                           onClick={() => setEditingId(null)}
-                          className="p-1.5 text-gray-500 hover:text-gray-300"
+                          className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-800 hover:text-gray-200"
                         >
                           <X size={14} />
                         </button>
                         <button
                           onClick={saveEdit}
-                          className="p-1.5 text-violet-400 hover:text-violet-300"
+                          className="p-1.5 rounded-lg bg-violet-600 text-[oklch(97%_0.02_85)] hover:bg-violet-700"
                         >
                           <Check size={14} />
                         </button>
@@ -652,30 +782,58 @@ export default function HomePage({ onSelectStory }: Props) {
                     </div>
                   ) : (
                     <>
-                      <h3 className="text-lg font-semibold leading-snug line-clamp-2 group-hover:text-violet-400 transition-colors">
-                        {s.title}
-                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => onSelectStory(s)}
+                        className="text-left"
+                      >
+                        <h3 className="text-base sm:text-lg font-semibold leading-snug line-clamp-2 text-gray-50 group-hover:text-violet-500 transition-colors">
+                          {s.title}
+                        </h3>
+                      </button>
                       {s.description && (
-                        <p className="mt-1 text-sm text-gray-300 line-clamp-2">{s.description}</p>
+                        <p className="mt-1 text-xs sm:text-sm text-gray-400 line-clamp-2 leading-relaxed">{s.description}</p>
                       )}
-                      <div className="mt-2.5 pt-2.5 flex items-center justify-between border-t border-gray-700">
-                        <span className="text-xs text-gray-500 tabular-nums whitespace-nowrap shrink-0">
+                      <div className="mt-auto pt-3 flex items-center justify-between border-t border-gray-700/60 mt-3">
+                        <span className="text-[11px] text-gray-500 tabular-nums whitespace-nowrap shrink-0">
                           {new Date(s.created_at).toLocaleDateString('zh-CN')}
                         </span>
-                        <button
+                        <RippleButton
                           onClick={() => onSelectStory(s)}
-                          className="flex items-center gap-1 text-xs font-bold text-gray-100 whitespace-nowrap shrink-0
-                                     border-b-2 border-violet-600 hover:text-violet-400 hover:border-violet-400 transition-colors"
+                          rippleColor="rgba(255, 250, 240, 0.35)"
+                          className="inline-flex items-center gap-1 rounded-full bg-gray-900 border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-100 whitespace-nowrap shrink-0
+                                     group-hover:bg-violet-600 group-hover:border-violet-600 group-hover:text-[oklch(97%_0.02_85)] transition-all duration-200"
                         >
-                          进入
-                          <ChevronRight size={13} />
-                        </button>
+                          进入工坊
+                          <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+                        </RippleButton>
                       </div>
                     </>
                   )}
                 </div>
-              </div>
+              </motion.div>
             ))}
+
+            {/* Quick-add dotted studio card */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: Math.min(stories.length * 0.06, 0.4), ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col"
+            >
+              <SpotlightPanel
+                onClick={() => setShowNew(true)}
+                className="aspect-[3/4] rounded-xl border-2 border-dashed border-gray-700/90 hover:border-violet-500/60 bg-gray-900/35 hover:bg-gray-900/60 cursor-pointer flex items-center justify-center transition-colors group"
+              >
+                <div className="flex flex-col items-center justify-center p-6 text-center">
+                  <div className="w-12 h-12 rounded-2xl border border-gray-700 bg-gray-950/80 flex items-center justify-center mb-3 text-gray-400 group-hover:text-violet-500 group-hover:border-violet-500/40 group-hover:scale-105 transition-all">
+                    <Plus size={22} />
+                  </div>
+                  <span className="text-sm font-medium text-gray-300 group-hover:text-gray-50 transition-colors">新建小说</span>
+                  <span className="text-[11px] text-gray-500 mt-1">开启新的章节与分镜</span>
+                </div>
+              </SpotlightPanel>
+            </motion.div>
           </div>
         )}
       </main>

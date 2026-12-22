@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Send, Image, Square, MessageSquare, FileText, Save, Copy, Check } from 'lucide-react';
+import { Send, Image, Square, MessageSquare, FileText, Save, Copy, Check, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
+import { BorderBeam } from 'border-beam';
+import { ThinkingOrb } from 'thinking-orbs';
 import { chatStream, importNovel, type Chapter } from '../api';
 import ChatBackdrop from './ChatBackdrop';
 import { recallTint, type GlassInk } from '../glass';
+import { AnimatedPillTabs } from './ui/AnimatedPillTabs';
+import { RippleButton } from './ui/RippleButton';
+import { TextShimmer } from './ui/TextShimmer';
 
 type Mode = 'chat' | 'import';
 const MAX_IMPORT_CHARS = 50000;
@@ -39,6 +45,7 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState('');
   const [copiedMessageKey, setCopiedMessageKey] = useState<string | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -236,36 +243,33 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
         }}
       />
       {/* Header with mode tabs */}
-      <div className="relative z-10 px-5 py-3 border-b border-gray-800 flex items-center justify-between gap-3 bg-gray-950/55 backdrop-blur-md">
-        <h2 className="text-sm font-semibold text-gray-200 tracking-wide uppercase shrink-0">
-          第 {chapter?.chapter_number ?? '–'} 话
-        </h2>
-        <div className="flex items-center gap-1 bg-gray-900 rounded-lg p-1 border border-gray-800">
-          <button
-            onClick={() => setMode('chat')}
-            disabled={streaming || isImportLocked}
-            className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-              mode === 'chat'
-                ? 'bg-violet-600 text-[oklch(97%_0.02_85)]'
-                : 'text-gray-400 hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed'
-            }`}
-          >
-            <MessageSquare size={12} />
-            AI 对话
-          </button>
-          <button
-            onClick={() => setMode('import')}
-            disabled={streaming || isChatLocked}
-            className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-              mode === 'import'
-                ? 'bg-violet-600 text-[oklch(97%_0.02_85)]'
-                : 'text-gray-400 hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed'
-            }`}
-          >
-            <FileText size={12} />
-            粘贴小说
-          </button>
+      <div className="relative z-10 px-5 py-2.5 border-b border-gray-800/80 flex items-center justify-between gap-3 studio-bar">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="h-2 w-2 rounded-full bg-violet-500/80" />
+          <h2 className="text-sm font-semibold text-gray-100 tracking-wide">
+            第 {chapter?.chapter_number ?? '–'} 话
+          </h2>
+          <span className="hidden sm:inline text-[11px] text-gray-500">· 剧情工作台</span>
         </div>
+        <AnimatedPillTabs
+          layoutId="chat-mode-tabs"
+          value={mode}
+          onChange={setMode}
+          items={[
+            {
+              id: 'chat',
+              label: 'AI 对话',
+              icon: <MessageSquare size={12} />,
+              disabled: streaming || isImportLocked,
+            },
+            {
+              id: 'import',
+              label: '粘贴小说',
+              icon: <FileText size={12} />,
+              disabled: streaming || isChatLocked,
+            },
+          ]}
+        />
       </div>
 
       {mode === 'import' ? (
@@ -311,20 +315,42 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
       ) : (
         <>
           {/* Messages */}
-          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          <div ref={scrollContainerRef} className="relative z-[1] flex-1 overflow-y-auto px-5 py-5 space-y-5">
             {messages.length === 0 && !streaming && (
-              <div className="flex items-center justify-center h-full text-gray-600 text-sm">
-                开始和 AI 讨论你的小说创意吧…
-              </div>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col items-center justify-center h-full text-center px-6"
+              >
+                <div className="studio-card rounded-3xl px-7 py-6 max-w-sm flex flex-col items-center">
+                  <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-950/90 border border-violet-600/20">
+                    <ThinkingOrb state="breathing" size={32} theme="light" color="#c83e2b" />
+                  </div>
+                  <p className="text-sm font-serif-sc font-semibold text-gray-100">开始这一话的剧情共创</p>
+                  <p className="mt-1.5 text-xs text-gray-500 leading-relaxed">
+                    描述场景、人物或冲突，AI 会为你写出生动的小说段落，随后右侧可一键转为漫画分镜。
+                  </p>
+                </div>
+              </motion.div>
             )}
             {messages.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`flex max-w-[80%] flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className={`group/msg flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                <div className={`flex max-w-[84%] flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+                  <div className={`mb-1 flex items-center gap-1.5 px-1 text-[10px] font-medium text-gray-500 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                    {msg.role === 'assistant' && <Sparkles size={10} className="text-violet-500" />}
+                    <span>{msg.role === 'user' ? '作者' : 'LoreVista 执笔'}</span>
+                  </div>
                   <div
-                    className={`relative max-w-full px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+                    className={`relative max-w-full px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-violet-600 text-[oklch(97%_0.02_85)] rounded-br-md'
-                        : 'lg-surface rounded-bl-md font-serif-sc text-base leading-[1.8]'
+                        ? 'bg-gradient-to-br from-violet-600 to-violet-700 text-[oklch(97%_0.02_85)] rounded-br-sm shadow-[0_8px_22px_-8px_rgba(196,60,40,0.5)]'
+                        : 'lg-surface rounded-bl-sm font-serif-sc text-[15px] leading-[1.85] border border-gray-700/60 shadow-sm'
                     }`}
                   >
                     {msg.content}
@@ -332,40 +358,48 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
                   <button
                     type="button"
                     onClick={() => void handleCopyMessage(msg.content, `message-${i}`)}
-                    className="mt-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-gray-500 hover:bg-gray-800 hover:text-gray-300"
+                    className="mt-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-gray-500 opacity-65 group-hover/msg:opacity-100 hover:bg-gray-800/80 hover:text-gray-100 transition-all"
                     title="复制这条消息"
                   >
-                    {copiedMessageKey === `message-${i}` ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedMessageKey === `message-${i}` ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                     {copiedMessageKey === `message-${i}` ? '已复制' : '复制'}
                   </button>
                 </div>
-              </div>
+              </motion.div>
             ))}
             {streaming && !streamContent && (
-              <div className="flex justify-start">
-                <div className="lg-surface relative flex items-center gap-3 px-4 py-3 rounded-2xl rounded-bl-md">
-                  <svg className="w-5 h-5 animate-spin text-violet-400" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  <span className="text-sm text-gray-400">AI 思考中…</span>
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex justify-start"
+              >
+                <div className="lg-surface relative flex items-center gap-3 px-4 py-3 rounded-2xl rounded-bl-sm border border-violet-500/25 shadow-sm">
+                  <ThinkingOrb state="composing" size={32} theme="light" color="#c83e2b" />
+                  <div className="flex flex-col">
+                    <TextShimmer className="text-sm">AI 构思剧情中…</TextShimmer>
+                    <span className="text-[11px] text-gray-500">正在组织场景描写与对白</span>
+                  </div>
                 </div>
-              </div>
+              </motion.div>
             )}
             {streaming && streamContent && (
               <div className="flex justify-start">
-                <div className="flex max-w-[80%] flex-col items-start">
-                  <div className="lg-surface relative max-w-full px-4 py-2.5 rounded-2xl rounded-bl-md text-sm leading-relaxed whitespace-pre-wrap">
+                <div className="flex max-w-[84%] flex-col items-start">
+                  <div className="mb-1 flex items-center gap-1.5 px-1 text-[10px] font-medium text-violet-500">
+                    <ThinkingOrb state="weaving" size={20} theme="light" color="#c83e2b" />
+                    <TextShimmer>正在执笔…</TextShimmer>
+                  </div>
+                  <div className="lg-surface relative max-w-full px-4 py-3 rounded-2xl rounded-bl-sm font-serif-sc text-[15px] leading-[1.85] whitespace-pre-wrap border border-violet-500/25 shadow-sm">
                     {streamContent}
-                    <span className="inline-block w-1.5 h-4 ml-0.5 bg-violet-400 animate-pulse rounded-sm" />
+                    <span className="inline-block w-1.5 h-4 ml-1 align-middle bg-violet-500 animate-pulse rounded-sm" />
                   </div>
                   <button
                     type="button"
                     onClick={() => void handleCopyMessage(streamContent, 'streaming-message')}
-                    className="mt-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-gray-500 hover:bg-gray-800 hover:text-gray-300"
+                    className="mt-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-gray-500 hover:bg-gray-800 hover:text-gray-100"
                     title="复制当前内容"
                   >
-                    {copiedMessageKey === 'streaming-message' ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedMessageKey === 'streaming-message' ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                     {copiedMessageKey === 'streaming-message' ? '已复制' : '复制'}
                   </button>
                 </div>
@@ -374,56 +408,71 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
             {/* Mobile: Go to manga button */}
             {onGoToManga && messages.length > 0 && !streaming && (
               <div className="flex justify-center py-3">
-                <button
+                <RippleButton
                   onClick={onGoToManga}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg
+                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-xl
                          bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 border border-amber-700/50
                          transition-colors"
                 >
                   <Image size={14} />
                   查看漫画 / 生成分镜
-                </button>
+                </RippleButton>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
           {/* Input */}
-          <div className="relative z-10 px-4 py-3 border-t border-gray-800 bg-gray-950/55 backdrop-blur-md">
-            <div className="lg-surface relative flex items-end gap-2 rounded-xl px-3 py-2 focus-within:border-violet-600 transition-colors">
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={(e) => {
-                  setInput(e.target.value);
-                  autoResize(e.target);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="描述你的小说想法…"
-                disabled={isImportLocked}
-                rows={1}
-                className="flex-1 bg-transparent text-sm text-gray-200 placeholder-gray-600 resize-none outline-none disabled:opacity-50"
-                style={{ maxHeight: '160px', overflow: 'auto' }}
-              />
-              {streaming ? (
-                <button
-                  onClick={handleAbort}
-                  className="p-2 rounded-lg bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] transition-colors shrink-0"
-                  title="停止生成"
-                >
-                  <Square size={16} />
-                </button>
-              ) : (
-                <button
-                  onClick={handleSend}
-                  disabled={!input.trim() || isImportLocked}
-                  className="p-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-30
-                         disabled:cursor-not-allowed transition-colors shrink-0"
-                >
-                  <Send size={16} />
-                </button>
-              )}
-            </div>
+          <div className="relative z-10 px-4 py-3 border-t border-gray-800/80 studio-bar">
+            <BorderBeam
+              size="md"
+              colorVariant="sunset"
+              theme="light"
+              active={inputFocused || streaming}
+              duration={streaming ? 2.6 : 4.8}
+              borderRadius={16}
+              strength={streaming ? 0.8 : 0.55}
+              glowSize={0.75}
+            >
+              <div className="studio-card relative flex items-end gap-2 rounded-2xl px-3.5 py-2.5 transition-all">
+                <textarea
+                  ref={textareaRef}
+                  value={input}
+                  onFocus={() => setInputFocused(true)}
+                  onBlur={() => setInputFocused(false)}
+                  onChange={(e) => {
+                    setInput(e.target.value);
+                    autoResize(e.target);
+                  }}
+                  onKeyDown={handleKeyDown}
+                  placeholder="描述你的小说想法…（Enter 发送）"
+                  title="Enter 发送，Shift+Enter 换行"
+                  disabled={isImportLocked}
+                  rows={1}
+                  className="flex-1 min-w-0 bg-transparent text-sm text-gray-100 placeholder-gray-500 resize-none outline-none disabled:opacity-50 py-1"
+                  style={{ maxHeight: '160px', overflow: 'auto' }}
+                />
+                {streaming ? (
+                  <RippleButton
+                    onClick={handleAbort}
+                    className="p-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] shadow-sm transition-colors shrink-0"
+                    title="停止生成"
+                  >
+                    <Square size={15} />
+                  </RippleButton>
+                ) : (
+                  <RippleButton
+                    onClick={handleSend}
+                    disabled={!input.trim() || isImportLocked}
+                    className="p-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-[oklch(97%_0.02_85)] shadow-[0_6px_16px_-6px_rgba(196,60,40,0.6)] disabled:opacity-30
+                           disabled:cursor-not-allowed transition-colors shrink-0"
+                    title="发送"
+                  >
+                    <Send size={15} />
+                  </RippleButton>
+                )}
+              </div>
+            </BorderBeam>
           </div>
         </>
       )}

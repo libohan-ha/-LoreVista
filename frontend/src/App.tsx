@@ -4,6 +4,11 @@ import ChatPanel from './components/ChatPanel';
 import MangaPanel from './components/MangaPanel';
 import HomePage from './components/HomePage';
 import { SakugaInput } from './components/Sakuga';
+import { motion, AnimatePresence } from 'motion/react';
+import { ClickSpark } from './components/ui/ClickSpark';
+import { AnimatedPillTabs } from './components/ui/AnimatedPillTabs';
+import { RippleButton } from './components/ui/RippleButton';
+import { StudioAuroraBackground } from './components/ui/StudioAuroraBackground';
 import {
   listChapters,
   listStories,
@@ -317,40 +322,41 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
   const openaiFields = llmProvider === 'openai_compat';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-lg rounded-xl border border-gray-800 bg-gray-950 shadow-2xl"
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4" onClick={onClose}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-lg rounded-2xl studio-modal overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-gray-800 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <KeyRound size={18} className="text-violet-400" />
-            <h2 className="text-sm font-semibold text-gray-100">API Key 设置</h2>
+        <div className="flex items-center justify-between border-b border-gray-800/80 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-violet-950 text-violet-500">
+              <KeyRound size={16} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-gray-50">API Key 设置</h2>
+              <p className="text-[11px] text-gray-500">仅保存在当前浏览器本地</p>
+            </div>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-800 hover:text-gray-100">
+          <button onClick={onClose} className="rounded-xl p-1.5 text-gray-500 hover:bg-gray-800 hover:text-gray-100 transition-colors">
             <X size={16} />
           </button>
         </div>
 
         <div className="space-y-5 px-5 py-5">
-          <div className="grid grid-cols-2 rounded-lg border border-gray-800 bg-gray-900 p-1">
-            <button
-              type="button"
-              onClick={() => setSettingsTab('llm')}
-              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${settingsTab === 'llm' ? 'bg-violet-600 text-[oklch(97%_0.02_85)]' : 'text-gray-400 hover:text-gray-100'}`}
-            >
-              <MessageSquare size={15} />
-              对话模型
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsTab('image')}
-              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${settingsTab === 'image' ? 'bg-violet-600 text-[oklch(97%_0.02_85)]' : 'text-gray-400 hover:text-gray-100'}`}
-            >
-              <Image size={15} />
-              图片生成服务
-            </button>
-          </div>
+          <AnimatedPillTabs
+            layoutId="apikey-settings-tabs"
+            size="md"
+            className="w-full"
+            value={settingsTab}
+            onChange={setSettingsTab}
+            items={[
+              { id: 'llm', label: '对话模型', icon: <MessageSquare size={14} /> },
+              { id: 'image', label: '图片生成服务', icon: <Image size={14} /> },
+            ]}
+          />
 
           {settingsTab === 'llm' && (
           <>
@@ -541,15 +547,15 @@ function ApiKeySettingsModal({ open, onClose }: { open: boolean; onClose: () => 
             清除已保存
           </button>
           <div className="flex gap-2">
-            <button onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100">
+            <button onClick={onClose} className="rounded-xl px-4 py-2 text-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 transition-colors">
               取消
             </button>
-            <button onClick={handleSave} className="rounded-md bg-violet-600 px-4 py-2 text-sm font-bold text-[oklch(97%_0.02_85)] hover:bg-violet-700">
+            <RippleButton onClick={handleSave} className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-[oklch(97%_0.02_85)] shadow-[0_6px_16px_-6px_rgba(196,60,40,0.55)] hover:bg-violet-700 transition-colors">
               保存
-            </button>
+            </RippleButton>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -728,30 +734,48 @@ function App() {
   const chapterNav = (
     <aside
       className={`${
-        chapterNavOpen ? 'w-64' : 'w-0'
-      } hidden md:flex shrink-0 overflow-hidden border-r border-gray-800 bg-gray-950/95 transition-[width] duration-200`}
+        chapterNavOpen ? 'w-60' : 'w-0'
+      } hidden md:flex shrink-0 overflow-hidden border-r border-gray-800/80 bg-gray-900/55 backdrop-blur-sm transition-[width] duration-250`}
     >
-      <div className="flex w-64 flex-col">
-        <div className="flex h-11 items-center justify-between border-b border-gray-800 px-3">
-          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">目录</span>
-          <span className="text-[11px] text-gray-600">{chapters.length} 话</span>
+      <div className="flex w-60 flex-col">
+        <div className="flex h-11 items-center justify-between border-b border-gray-800/80 px-4">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">章节目录</span>
+          <span className="rounded-full bg-gray-800/80 px-2 py-0.5 text-[10px] font-medium text-gray-400 tabular-nums">{chapters.length} 话</span>
         </div>
-        <div className="flex-1 overflow-y-auto p-2">
+        <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
           {chapters.map((chapter, idx) => {
             const active = chapter.id === currentChapter?.id;
+            const statusText = chapter.novel_content ? '已有正文' : chapter.messages.length ? '创作中' : '未开始';
+            const statusDot = chapter.novel_content
+              ? 'bg-emerald-500'
+              : chapter.messages.length
+                ? 'bg-violet-500'
+                : 'bg-gray-700';
             return (
               <button
                 key={chapter.id}
                 onClick={() => setCurrentIdx(idx)}
-                className={`mb-1 w-full rounded-lg px-3 py-2 text-left transition-colors ${
+                className={`relative w-full rounded-xl px-3 py-2.5 text-left transition-colors ${
                   active
-                    ? 'bg-violet-600/20 text-violet-200 border border-violet-700/50'
-                    : 'text-gray-400 hover:bg-gray-900 hover:text-gray-200 border border-transparent'
+                    ? 'text-violet-300'
+                    : 'text-gray-400 hover:bg-gray-900/90 hover:text-gray-100'
                 }`}
               >
-                <div className="text-xs font-medium">第 {chapter.chapter_number} 话</div>
-                <div className="mt-0.5 truncate text-[11px] text-gray-600">
-                  {chapter.novel_content ? '已有正文' : chapter.messages.length ? '创作中' : '未开始'}
+                {active && (
+                  <motion.span
+                    layoutId="active-chapter-indicator"
+                    transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                    className="absolute inset-0 rounded-xl bg-violet-950/90 border border-violet-600/35 shadow-sm"
+                  />
+                )}
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <span className={`text-xs ${active ? 'font-semibold text-gray-50' : 'font-medium'}`}>
+                    第 {chapter.chapter_number} 话
+                  </span>
+                  <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
+                </div>
+                <div className="relative z-10 mt-1 truncate text-[11px] text-gray-500">
+                  {statusText}
                 </div>
               </button>
             );
@@ -766,7 +790,7 @@ function App() {
     return (
       <div className="h-screen bg-gray-950 flex items-center justify-center text-gray-400">
         <div className="flex flex-col items-center gap-3">
-          <BookOpenText size={40} className="animate-pulse" />
+          <BookOpenText size={40} className="animate-pulse text-violet-500" />
           <span className="text-sm">加载中…</span>
         </div>
       </div>
@@ -776,70 +800,89 @@ function App() {
   // ─── Home page ─────────────────────────────────────────
   if (view === 'home') {
     return (
-      <>
-        <div className="fixed bottom-4 right-4 z-40">
-          <button
+      <ClickSpark sparkColor="#c83e2b" sparkCount={8} sparkRadius={20}>
+        <div className="fixed bottom-5 right-5 z-40">
+          <RippleButton
             onClick={() => setApiKeyModalOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg
-                       bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 transition-colors"
+            rippleColor="rgba(30, 24, 20, 0.14)"
+            className="studio-card flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full
+                       text-gray-200 hover:text-gray-50 hover:border-violet-500/40 transition-all"
             aria-label="设置"
             title="设置"
           >
-            <Settings size={14} />
+            <Settings size={14} className="text-violet-500" />
             设置
-          </button>
+          </RippleButton>
         </div>
         <HomePage onSelectStory={enterStory} />
-        <ApiKeySettingsModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
-      </>
+        <AnimatePresence>
+          {apiKeyModalOpen && (
+            <ApiKeySettingsModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
+          )}
+        </AnimatePresence>
+      </ClickSpark>
     );
   }
 
   // ─── Editor view ───────────────────────────────────────
   return (
-    <div className="h-screen flex flex-col bg-gray-950 text-gray-100">
+    <ClickSpark sparkColor="#c83e2b" sparkCount={8} sparkRadius={18}>
+    <div className="relative h-screen flex flex-col bg-gray-950 text-gray-100 overflow-hidden">
+      <StudioAuroraBackground intensity="subtle" />
       {/* Top bar */}
-      <header className="h-12 border-b border-gray-800 flex items-center justify-between px-3 md:px-5 shrink-0 bg-gray-950/80 backdrop-blur-sm">
-        <div className="flex items-center gap-2 md:gap-3 min-w-0">
-          <button
+      <header className="h-13 border-b border-gray-800/80 flex items-center justify-between px-3 md:px-5 shrink-0 studio-bar z-20">
+        <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
+          <RippleButton
             onClick={goHome}
-            className="flex items-center gap-1 px-2 py-1.5 text-xs text-gray-400 hover:text-gray-100
-                       hover:bg-gray-800 rounded-lg transition-colors shrink-0"
+            rippleColor="rgba(30, 24, 20, 0.12)"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-gray-300 hover:text-gray-50
+                       hover:bg-gray-800/80 rounded-xl transition-colors shrink-0"
             title="返回首页"
           >
             <Home size={14} />
-            {!isMobile && '首页'}
-          </button>
-          <div className="w-px h-5 bg-gray-800 shrink-0" />
+            {!isMobile && '书架'}
+          </RippleButton>
+          <div className="w-px h-4 bg-gray-700 shrink-0" />
           <button
             onClick={() => setChapterNavOpen((open) => !open)}
-            className={`${isMobile ? 'hidden' : 'flex'} items-center justify-center w-8 h-8 text-gray-500 hover:text-gray-100
-                       hover:bg-gray-800 rounded-lg transition-colors shrink-0`}
+            className={`${isMobile ? 'hidden' : 'flex'} items-center justify-center w-8 h-8 text-gray-400 hover:text-gray-50
+                       hover:bg-gray-800/80 rounded-xl transition-colors shrink-0`}
             title={chapterNavOpen ? '收起目录' : '展开目录'}
             aria-label={chapterNavOpen ? '收起目录' : '展开目录'}
           >
             {chapterNavOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
           </button>
-          <BookOpenText size={16} className="text-violet-400 shrink-0" />
-          <span className="text-sm font-semibold tracking-wide truncate max-w-[120px] md:max-w-xs">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-950 text-violet-500 shrink-0">
+            <BookOpenText size={15} />
+          </span>
+          <span className="text-sm font-serif-sc font-bold tracking-wide truncate max-w-[140px] md:max-w-xs text-gray-50">
             {story?.title ?? '小说漫画生成器'}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-xs text-gray-500 shrink-0">
-          {!isMobile && <span>第 {currentChapter?.chapter_number ?? '–'} 话 · 共 {chapters.length} 话</span>}
-          <button
+        <div className="flex items-center gap-2.5 text-xs text-gray-500 shrink-0">
+          {!isMobile && (
+            <span className="rounded-full border border-gray-800 bg-gray-900/75 px-3 py-1 text-[11px] font-medium text-gray-400 tabular-nums">
+              第 {currentChapter?.chapter_number ?? '–'} 话 · 共 {chapters.length} 话
+            </span>
+          )}
+          <RippleButton
             onClick={() => setSettingsOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg
-                       bg-gray-800 hover:bg-gray-700 text-gray-200 transition-colors"
+            rippleColor="rgba(30, 24, 20, 0.12)"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl
+                       studio-card text-gray-200 hover:text-gray-50 hover:border-violet-500/40 transition-all"
             aria-label="设置"
             title="设置"
           >
-            <Settings size={14} />
+            <Settings size={14} className="text-violet-500" />
             {!isMobile && '设置'}
-          </button>
+          </RippleButton>
         </div>
       </header>
-      <ApiKeySettingsModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
+      <AnimatePresence>
+        {apiKeyModalOpen && (
+          <ApiKeySettingsModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
+        )}
+      </AnimatePresence>
 
       {/* Mobile tab bar */}
       {isMobile && (
@@ -916,64 +959,67 @@ function App() {
       )}
 
       {/* Bottom navigation */}
-      <footer className="h-14 w-full max-w-full overflow-hidden border-t border-gray-800 flex items-center justify-center gap-2 md:gap-4 shrink-0 bg-gray-950/80 backdrop-blur-sm px-2">
-        <button
+      <footer className="h-14 w-full max-w-full overflow-hidden border-t border-gray-800/80 flex items-center justify-center gap-2 md:gap-3 shrink-0 studio-bar px-3 z-20">
+        <RippleButton
           onClick={handlePrev}
           disabled={currentIdx === 0}
-          className="flex items-center gap-1 px-3 md:px-5 py-2 text-sm font-medium rounded-lg
-                     bg-gray-800 hover:bg-gray-700 text-gray-300 disabled:opacity-30
-                     disabled:cursor-not-allowed transition-colors"
+          rippleColor="rgba(30, 24, 20, 0.12)"
+          className="flex items-center gap-1 px-3.5 md:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-xl
+                     studio-card text-gray-200 hover:text-gray-50 disabled:opacity-35
+                     disabled:cursor-not-allowed transition-all"
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={15} />
           {!isMobile && '上一话'}
-        </button>
+        </RippleButton>
 
-        <button
+        <RippleButton
           onClick={handleDelete}
           disabled={!currentChapter}
-          className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg
-                     bg-red-900/50 hover:bg-red-800 text-red-300 disabled:opacity-30
+          rippleColor="rgba(196, 60, 40, 0.2)"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xl
+                     bg-red-950/90 hover:bg-red-900 text-red-400 border border-red-800/40 disabled:opacity-30
                      disabled:cursor-not-allowed transition-colors"
           title="删除当前话"
           aria-label="删除当前话"
         >
           <Trash2 size={14} />
-        </button>
+        </RippleButton>
 
-        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain px-1 text-xs text-gray-600 md:flex-none md:overflow-visible">
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-x-auto overscroll-x-contain px-2 text-xs text-gray-600 md:flex-none md:overflow-visible">
           {chapters.map((chapter, i) => (
             <button
               key={chapter.id}
               onClick={() => setCurrentIdx(i)}
               aria-label={`跳转到第 ${chapter.chapter_number} 话`}
-              className={`h-2 w-2 shrink-0 rounded-full transition-colors ${
-                i === currentIdx ? 'bg-violet-500' : 'bg-gray-700 hover:bg-gray-600'
+              className={`h-2 shrink-0 rounded-full transition-all duration-250 ${
+                i === currentIdx ? 'w-6 bg-violet-600 shadow-[0_0_8px_rgba(196,60,40,0.45)]' : 'w-2 bg-gray-700 hover:bg-gray-600'
               }`}
             />
           ))}
         </div>
 
-        <button
+        <RippleButton
           onClick={handleNext}
           disabled={creatingChapter}
-          className="flex items-center gap-1 px-3 md:px-5 py-2 text-sm font-medium rounded-lg
-                     bg-violet-600 hover:bg-violet-500 text-[oklch(97%_0.02_85)] disabled:opacity-40
+          className="flex items-center gap-1 px-3.5 md:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-xl
+                     bg-violet-600 hover:bg-violet-700 text-[oklch(97%_0.02_85)] shadow-[0_6px_16px_-6px_rgba(196,60,40,0.55)] disabled:opacity-40
                      disabled:cursor-not-allowed transition-colors"
         >
           {currentIdx === chapters.length - 1 ? (
             <>
-              <Plus size={16} />
+              <Plus size={15} />
               {creatingChapter ? '新建…' : (isMobile ? '新建' : '下一话（新建）')}
             </>
           ) : (
             <>
               {!isMobile && '下一话'}
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </>
           )}
-        </button>
+        </RippleButton>
       </footer>
     </div>
+    </ClickSpark>
   );
 }
 
