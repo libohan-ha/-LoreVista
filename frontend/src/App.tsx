@@ -8,7 +8,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ClickSpark } from './components/ui/ClickSpark';
 import { AnimatedPillTabs } from './components/ui/AnimatedPillTabs';
 import { RippleButton } from './components/ui/RippleButton';
-import { StudioAuroraBackground } from './components/ui/StudioAuroraBackground';
 import {
   listChapters,
   listStories,
@@ -734,47 +733,49 @@ function App() {
   const chapterNav = (
     <aside
       className={`${
-        chapterNavOpen ? 'w-60' : 'w-0'
-      } hidden md:flex shrink-0 overflow-hidden border-r border-gray-800/80 bg-gray-900/55 backdrop-blur-sm transition-[width] duration-250`}
+        chapterNavOpen ? 'w-56' : 'w-0'
+      } hidden md:flex shrink-0 overflow-hidden border-r border-[color-mix(in_oklch,var(--ink)_12%,transparent)] bg-[var(--paper-2)]/65 transition-[width] duration-250`}
     >
-      <div className="flex w-60 flex-col">
-        <div className="flex h-11 items-center justify-between border-b border-gray-800/80 px-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">章节目录</span>
-          <span className="rounded-full bg-gray-800/80 px-2 py-0.5 text-[10px] font-medium text-gray-400 tabular-nums">{chapters.length} 话</span>
+      <div className="flex w-56 flex-col">
+        <div className="flex h-11 items-center justify-between border-b border-[color-mix(in_oklch,var(--ink)_10%,transparent)] px-4">
+          <span className="text-[11px] font-semibold tracking-[0.18em] text-[var(--muted)]">章节目录</span>
+          <span className="text-[11px] text-[var(--muted)] tabular-nums">{chapters.length} 话</span>
         </div>
         <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
           {chapters.map((chapter, idx) => {
             const active = chapter.id === currentChapter?.id;
             const statusText = chapter.novel_content ? '已有正文' : chapter.messages.length ? '创作中' : '未开始';
-            const statusDot = chapter.novel_content
-              ? 'bg-emerald-500'
-              : chapter.messages.length
-                ? 'bg-violet-500'
-                : 'bg-gray-700';
+            const statusDot = active
+              ? 'bg-[var(--accent)]'
+              : chapter.novel_content
+                ? 'bg-[var(--ink)]/55'
+                : chapter.messages.length
+                  ? 'bg-[var(--accent)]/60'
+                  : 'bg-[var(--rule)]';
             return (
               <button
                 key={chapter.id}
                 onClick={() => setCurrentIdx(idx)}
                 className={`relative w-full rounded-xl px-3 py-2.5 text-left transition-colors ${
                   active
-                    ? 'text-violet-300'
-                    : 'text-gray-400 hover:bg-gray-900/90 hover:text-gray-100'
+                    ? 'text-[var(--ink)]'
+                    : 'text-[var(--ink-2)] hover:bg-[var(--paper)]/75 hover:text-[var(--ink)]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="active-chapter-indicator"
                     transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                    className="absolute inset-0 rounded-xl bg-violet-950/90 border border-violet-600/35 shadow-sm"
+                    className="absolute inset-0 rounded-xl bg-[var(--paper)] border border-[color-mix(in_oklch,var(--ink)_14%,transparent)] shadow-sm"
                   />
                 )}
                 <div className="relative z-10 flex items-center justify-between gap-2">
-                  <span className={`text-xs ${active ? 'font-semibold text-gray-50' : 'font-medium'}`}>
+                  <span className={`text-xs ${active ? 'font-semibold text-[var(--ink)]' : 'font-medium'}`}>
                     第 {chapter.chapter_number} 话
                   </span>
                   <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
                 </div>
-                <div className="relative z-10 mt-1 truncate text-[11px] text-gray-500">
+                <div className="relative z-10 mt-1 truncate text-[11px] text-[var(--muted)]">
                   {statusText}
                 </div>
               </button>
@@ -801,20 +802,10 @@ function App() {
   if (view === 'home') {
     return (
       <ClickSpark sparkColor="#c83e2b" sparkCount={8} sparkRadius={20}>
-        <div className="fixed bottom-5 right-5 z-40">
-          <RippleButton
-            onClick={() => setApiKeyModalOpen(true)}
-            rippleColor="rgba(30, 24, 20, 0.14)"
-            className="studio-card flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full
-                       text-gray-200 hover:text-gray-50 hover:border-violet-500/40 transition-all"
-            aria-label="设置"
-            title="设置"
-          >
-            <Settings size={14} className="text-violet-500" />
-            设置
-          </RippleButton>
-        </div>
-        <HomePage onSelectStory={enterStory} />
+        <HomePage
+          onSelectStory={enterStory}
+          onOpenSettings={() => setApiKeyModalOpen(true)}
+        />
         <AnimatePresence>
           {apiKeyModalOpen && (
             <ApiKeySettingsModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
@@ -827,41 +818,43 @@ function App() {
   // ─── Editor view ───────────────────────────────────────
   return (
     <ClickSpark sparkColor="#c83e2b" sparkCount={8} sparkRadius={18}>
-    <div className="relative h-screen flex flex-col bg-gray-950 text-gray-100 overflow-hidden">
-      <StudioAuroraBackground intensity="subtle" />
+    <div className="relative h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)] overflow-hidden">
       {/* Top bar */}
-      <header className="h-13 border-b border-gray-800/80 flex items-center justify-between px-3 md:px-5 shrink-0 studio-bar z-20">
+      <header className="h-13 border-b border-[color-mix(in_oklch,var(--ink)_12%,transparent)] flex items-center justify-between px-3 md:px-5 shrink-0 studio-bar z-20">
         <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
           <RippleButton
             onClick={goHome}
             rippleColor="rgba(30, 24, 20, 0.12)"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-gray-300 hover:text-gray-50
-                       hover:bg-gray-800/80 rounded-xl transition-colors shrink-0"
-            title="返回首页"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[var(--ink-2)] hover:text-[var(--ink)]
+                       hover:bg-[var(--paper-2)] rounded-xl transition-colors shrink-0"
+            title="返回书架"
           >
             <Home size={14} />
             {!isMobile && '书架'}
           </RippleButton>
-          <div className="w-px h-4 bg-gray-700 shrink-0" />
+          <div className="w-px h-4 bg-[var(--rule)] shrink-0" />
           <button
             onClick={() => setChapterNavOpen((open) => !open)}
-            className={`${isMobile ? 'hidden' : 'flex'} items-center justify-center w-8 h-8 text-gray-400 hover:text-gray-50
-                       hover:bg-gray-800/80 rounded-xl transition-colors shrink-0`}
+            className={`${isMobile ? 'hidden' : 'flex'} items-center justify-center w-8 h-8 text-[var(--muted)] hover:text-[var(--ink)]
+                       hover:bg-[var(--paper-2)] rounded-xl transition-colors shrink-0`}
             title={chapterNavOpen ? '收起目录' : '展开目录'}
             aria-label={chapterNavOpen ? '收起目录' : '展开目录'}
           >
             {chapterNavOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
           </button>
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-950 text-violet-500 shrink-0">
-            <BookOpenText size={15} />
+          <span
+            aria-hidden="true"
+            className="font-brush inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)] text-[var(--accent-ink)] text-[17px] leading-none rotate-[-4deg] shrink-0"
+          >
+            漫
           </span>
-          <span className="text-sm font-serif-sc font-bold tracking-wide truncate max-w-[140px] md:max-w-xs text-gray-50">
+          <span className="text-sm font-serif-sc font-bold tracking-wide truncate max-w-[140px] md:max-w-xs text-[var(--ink)]">
             {story?.title ?? '小说漫画生成器'}
           </span>
         </div>
-        <div className="flex items-center gap-2.5 text-xs text-gray-500 shrink-0">
+        <div className="flex items-center gap-2.5 text-xs text-[var(--muted)] shrink-0">
           {!isMobile && (
-            <span className="rounded-full border border-gray-800 bg-gray-900/75 px-3 py-1 text-[11px] font-medium text-gray-400 tabular-nums">
+            <span className="text-[12px] font-medium text-[var(--muted)] tabular-nums">
               第 {currentChapter?.chapter_number ?? '–'} 话 · 共 {chapters.length} 话
             </span>
           )}
@@ -869,11 +862,11 @@ function App() {
             onClick={() => setSettingsOpen(true)}
             rippleColor="rgba(30, 24, 20, 0.12)"
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl
-                       studio-card text-gray-200 hover:text-gray-50 hover:border-violet-500/40 transition-all"
+                       border border-[color-mix(in_oklch,var(--ink)_16%,transparent)] bg-[var(--paper)] hover:bg-[var(--paper-2)] text-[var(--ink)] transition-colors"
             aria-label="设置"
             title="设置"
           >
-            <Settings size={14} className="text-violet-500" />
+            <Settings size={14} className="text-[var(--accent)]" />
             {!isMobile && '设置'}
           </RippleButton>
         </div>
@@ -886,13 +879,13 @@ function App() {
 
       {/* Mobile tab bar */}
       {isMobile && (
-        <div className="flex border-b border-gray-800 shrink-0">
+        <div className="flex border-b border-[color-mix(in_oklch,var(--ink)_12%,transparent)] shrink-0">
           <button
             onClick={() => setMobileTab('chat')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors
               ${mobileTab === 'chat'
-                ? 'text-violet-400 border-b-2 border-violet-400 bg-gray-900/50'
-                : 'text-gray-500 hover:text-gray-300'}`}
+                ? 'text-[var(--accent)] border-b-2 border-[var(--accent)] bg-[var(--paper-2)]/50'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'}`}
           >
             <MessageSquare size={14} />
             对话
@@ -901,8 +894,8 @@ function App() {
             onClick={() => setMobileTab('manga')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors
               ${mobileTab === 'manga'
-                ? 'text-amber-400 border-b-2 border-amber-400 bg-gray-900/50'
-                : 'text-gray-500 hover:text-gray-300'}`}
+                ? 'text-[var(--accent)] border-b-2 border-[var(--accent)] bg-[var(--paper-2)]/50'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'}`}
           >
             <Image size={14} />
             漫画
@@ -911,15 +904,15 @@ function App() {
       )}
 
       {isMobile && chapters.length > 0 && (
-        <div className="flex gap-1 overflow-x-auto border-b border-gray-800 bg-gray-950 px-2 py-2 shrink-0">
+        <div className="flex gap-1.5 overflow-x-auto border-b border-[color-mix(in_oklch,var(--ink)_10%,transparent)] bg-[var(--paper)] px-2.5 py-2 shrink-0">
           {chapters.map((chapter, idx) => (
             <button
               key={chapter.id}
               onClick={() => setCurrentIdx(idx)}
-              className={`shrink-0 rounded-md border px-3 py-1.5 text-xs transition-colors ${
+              className={`shrink-0 rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
                 chapter.id === currentChapter?.id
-                  ? 'border-violet-500 bg-violet-600/20 text-violet-200'
-                  : 'border-gray-800 bg-gray-900 text-gray-500 hover:text-gray-300'
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                  : 'border-[var(--rule)] bg-[var(--paper-2)]/60 text-[var(--muted)] hover:text-[var(--ink)]'
               }`}
             >
               第 {chapter.chapter_number} 话
@@ -941,32 +934,56 @@ function App() {
             />
           </div>
           <div className={`h-full ${mobileTab === 'manga' ? '' : 'hidden'}`}>
-            <MangaPanel chapter={currentChapter} onChapterRefresh={refreshChapter} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onOpenApiKey={() => setApiKeyModalOpen(true)} />
+            <MangaPanel
+              chapter={currentChapter}
+              storyTitle={story?.title}
+              totalChapters={chapters.length}
+              hasPrevChapter={currentIdx > 0}
+              hasNextChapter={currentIdx < chapters.length - 1}
+              onPrevChapter={handlePrev}
+              onNextChapter={() => currentIdx < chapters.length - 1 && setCurrentIdx(currentIdx + 1)}
+              onChapterRefresh={refreshChapter}
+              settingsOpen={settingsOpen}
+              onSettingsOpenChange={setSettingsOpen}
+              onOpenApiKey={() => setApiKeyModalOpen(true)}
+            />
           </div>
         </main>
       ) : (
         <main className="flex-1 flex min-h-0">
           {chapterNav}
           <div className="flex flex-1 min-w-0">
-            <div className="w-1/2 border-r border-gray-800">
+            <div className="w-1/2 border-r border-[color-mix(in_oklch,var(--ink)_12%,transparent)]">
               <ChatPanel chapter={currentChapter} coverImage={story?.cover_image} onMessageSent={refreshCurrentChapter} onChapterRefresh={refreshChapter} />
             </div>
             <div className="w-1/2">
-              <MangaPanel chapter={currentChapter} onChapterRefresh={refreshChapter} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onOpenApiKey={() => setApiKeyModalOpen(true)} />
+              <MangaPanel
+                chapter={currentChapter}
+                storyTitle={story?.title}
+                totalChapters={chapters.length}
+                hasPrevChapter={currentIdx > 0}
+                hasNextChapter={currentIdx < chapters.length - 1}
+                onPrevChapter={handlePrev}
+                onNextChapter={() => currentIdx < chapters.length - 1 && setCurrentIdx(currentIdx + 1)}
+                onChapterRefresh={refreshChapter}
+                settingsOpen={settingsOpen}
+                onSettingsOpenChange={setSettingsOpen}
+                onOpenApiKey={() => setApiKeyModalOpen(true)}
+              />
             </div>
           </div>
         </main>
       )}
 
       {/* Bottom navigation */}
-      <footer className="h-14 w-full max-w-full overflow-hidden border-t border-gray-800/80 flex items-center justify-center gap-2 md:gap-3 shrink-0 studio-bar px-3 z-20">
+      <footer className="h-14 w-full max-w-full overflow-hidden border-t border-[color-mix(in_oklch,var(--ink)_12%,transparent)] flex items-center justify-center gap-2 md:gap-3 shrink-0 studio-bar px-3 z-20">
         <RippleButton
           onClick={handlePrev}
           disabled={currentIdx === 0}
           rippleColor="rgba(30, 24, 20, 0.12)"
           className="flex items-center gap-1 px-3.5 md:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-xl
-                     studio-card text-gray-200 hover:text-gray-50 disabled:opacity-35
-                     disabled:cursor-not-allowed transition-all"
+                     border border-[color-mix(in_oklch,var(--ink)_16%,transparent)] bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--paper-2)] disabled:opacity-35
+                     disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft size={15} />
           {!isMobile && '上一话'}
@@ -977,7 +994,7 @@ function App() {
           disabled={!currentChapter}
           rippleColor="rgba(196, 60, 40, 0.2)"
           className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xl
-                     bg-red-950/90 hover:bg-red-900 text-red-400 border border-red-800/40 disabled:opacity-30
+                     border border-[color-mix(in_oklch,var(--ink)_16%,transparent)] bg-[var(--paper)] hover:border-red-500/40 hover:bg-red-950/70 text-[var(--muted)] hover:text-red-500 disabled:opacity-30
                      disabled:cursor-not-allowed transition-colors"
           title="删除当前话"
           aria-label="删除当前话"
@@ -985,14 +1002,14 @@ function App() {
           <Trash2 size={14} />
         </RippleButton>
 
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-x-auto overscroll-x-contain px-2 text-xs text-gray-600 md:flex-none md:overflow-visible">
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-x-auto overscroll-x-contain px-2 text-xs text-[var(--muted)] md:flex-none md:overflow-visible">
           {chapters.map((chapter, i) => (
             <button
               key={chapter.id}
               onClick={() => setCurrentIdx(i)}
               aria-label={`跳转到第 ${chapter.chapter_number} 话`}
               className={`h-2 shrink-0 rounded-full transition-all duration-250 ${
-                i === currentIdx ? 'w-6 bg-violet-600 shadow-[0_0_8px_rgba(196,60,40,0.45)]' : 'w-2 bg-gray-700 hover:bg-gray-600'
+                i === currentIdx ? 'w-6 bg-[var(--accent)]' : 'w-2 bg-[var(--rule)] hover:bg-[var(--muted)]'
               }`}
             />
           ))}
@@ -1002,7 +1019,7 @@ function App() {
           onClick={handleNext}
           disabled={creatingChapter}
           className="flex items-center gap-1 px-3.5 md:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-xl
-                     bg-violet-600 hover:bg-violet-700 text-[oklch(97%_0.02_85)] shadow-[0_6px_16px_-6px_rgba(196,60,40,0.55)] disabled:opacity-40
+                     bg-[var(--accent)] hover:bg-[var(--accent-deep)] text-[var(--accent-ink)] disabled:opacity-40
                      disabled:cursor-not-allowed transition-colors"
         >
           {currentIdx === chapters.length - 1 ? (

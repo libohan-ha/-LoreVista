@@ -244,13 +244,13 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
         }}
       />
       {/* Header with mode tabs */}
-      <div className="relative z-10 px-5 py-2.5 border-b border-gray-800/80 flex items-center justify-between gap-3 studio-bar">
+      <div className="relative z-10 px-5 py-2.5 border-b border-[color-mix(in_oklch,var(--ink)_12%,transparent)] flex items-center justify-between gap-3 studio-bar">
         <div className="flex items-center gap-2 shrink-0">
-          <span className="h-2 w-2 rounded-full bg-violet-500/80" />
-          <h2 className="text-sm font-semibold text-gray-100 tracking-wide">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+          <h2 className="text-sm font-semibold text-[var(--ink)] tracking-wide">
             第 {chapter?.chapter_number ?? '–'} 话
           </h2>
-          <span className="hidden sm:inline text-[11px] text-gray-500">· 剧情工作台</span>
+          <span className="hidden sm:inline text-[11px] text-[var(--muted)]">· 剧情工作台</span>
         </div>
         <AnimatedPillTabs
           layoutId="chat-mode-tabs"
@@ -348,10 +348,10 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
                     <span>{msg.role === 'user' ? '作者' : 'LoreVista 执笔'}</span>
                   </div>
                   <div
-                    className={`relative max-w-full px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+                    className={`relative max-w-full px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-gradient-to-br from-violet-600 to-violet-700 text-[oklch(97%_0.02_85)] rounded-br-sm shadow-[0_8px_22px_-8px_rgba(196,60,40,0.5)]'
-                        : 'lg-surface rounded-bl-sm font-serif-sc text-[15px] leading-[1.85] border border-gray-700/60 shadow-sm'
+                        ? 'rounded-2xl rounded-br-sm bg-[var(--ink)] text-[var(--paper)] shadow-sm'
+                        : 'lg-surface rounded-xl rounded-bl-sm font-serif-sc text-[15px] leading-[1.9] border border-[color-mix(in_oklch,var(--ink)_12%,transparent)] border-l-2 border-l-[var(--accent)]/60'
                     }`}
                   >
                     {msg.content}
@@ -412,10 +412,10 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
                 <RippleButton
                   onClick={onGoToManga}
                   className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-xl
-                         bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 border border-amber-700/50
+                         bg-[var(--paper)] hover:bg-[var(--paper-2)] text-[var(--ink)] border border-[color-mix(in_oklch,var(--ink)_18%,transparent)]
                          transition-colors"
                 >
-                  <Image size={14} />
+                  <Image size={14} className="text-[var(--accent)]" />
                   查看漫画 / 生成分镜
                 </RippleButton>
               </div>
@@ -424,7 +424,7 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
           </div>
 
           {/* Input */}
-          <div className="relative z-10 px-4 py-3 border-t border-gray-800/80 studio-bar">
+          <div className="relative z-10 px-4 py-3 border-t border-[color-mix(in_oklch,var(--ink)_12%,transparent)] studio-bar">
             <BorderBeam
               size="md"
               colorVariant="sunset"
@@ -432,8 +432,8 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
               active={inputFocused || streaming}
               duration={streaming ? 2.6 : 4.8}
               borderRadius={16}
-              strength={streaming ? 0.8 : 0.55}
-              glowSize={0.75}
+              strength={streaming ? 0.65 : 0.4}
+              glowSize={0.65}
             >
               <div className="studio-card relative flex items-end gap-2 rounded-2xl px-3.5 py-2.5 transition-all">
                 <textarea
@@ -450,13 +450,13 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
                   title="Enter 发送，Shift+Enter 换行"
                   disabled={isImportLocked}
                   rows={1}
-                  className="flex-1 min-w-0 bg-transparent text-sm text-gray-100 placeholder-gray-500 resize-none outline-none disabled:opacity-50 py-1"
+                  className="flex-1 min-w-0 bg-transparent text-sm text-[var(--ink)] placeholder-[var(--muted)] resize-none outline-none disabled:opacity-50 py-1"
                   style={{ maxHeight: '160px', overflow: 'auto' }}
                 />
                 {streaming ? (
                   <RippleButton
                     onClick={handleAbort}
-                    className="p-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] shadow-sm transition-colors shrink-0"
+                    className="p-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-[oklch(97%_0.02_85)] transition-colors shrink-0"
                     title="停止生成"
                   >
                     <Square size={15} />
@@ -465,7 +465,7 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
                   <RippleButton
                     onClick={handleSend}
                     disabled={!input.trim() || isImportLocked}
-                    className="p-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-[oklch(97%_0.02_85)] shadow-[0_6px_16px_-6px_rgba(196,60,40,0.6)] disabled:opacity-30
+                    className="p-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-deep)] text-[var(--accent-ink)] disabled:opacity-30
                            disabled:cursor-not-allowed transition-colors shrink-0"
                     title="发送"
                   >

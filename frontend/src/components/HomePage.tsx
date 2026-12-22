@@ -13,6 +13,8 @@ import {
   Loader2,
   Download,
   Upload,
+  Settings,
+  MoreHorizontal,
 } from 'lucide-react';
 import {
   listStories,
@@ -46,12 +48,32 @@ import { ShelfHero, type FeaturedWork } from './ShelfHero';
 
 interface Props {
   onSelectStory: (story: Story) => void;
+  onOpenSettings?: () => void;
 }
 
-export default function HomePage({ onSelectStory }: Props) {
+export default function HomePage({ onSelectStory, onOpenSettings }: Props) {
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [openMenuStoryId, setOpenMenuStoryId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (openMenuStoryId === null) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-card-menu]')) return;
+      setOpenMenuStoryId(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuStoryId(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenuStoryId]);
 
   // New story dialog
   const [showNew, setShowNew] = useState(false);
@@ -499,20 +521,33 @@ export default function HomePage({ onSelectStory }: Props) {
             </div>
           </div>
 
-          <div className="ml-auto flex items-center gap-2.5">
+          <div className="ml-auto flex items-center gap-2">
+            {onOpenSettings && (
+              <RippleButton
+                onClick={onOpenSettings}
+                rippleColor="rgba(30, 24, 20, 0.12)"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 border border-gray-700 bg-gray-950/75 hover:bg-gray-900 text-gray-100 text-xs sm:text-sm font-medium rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0"
+                aria-label="设置"
+                title="API Key 设置"
+              >
+                <Settings size={15} className="text-[var(--accent)]" />
+                <span className="hidden sm:inline">设置</span>
+              </RippleButton>
+            )}
             <RippleButton
               onClick={() => importFileRef.current?.click()}
               disabled={importingStory}
               rippleColor="rgba(30, 24, 20, 0.12)"
-              className="flex items-center gap-1.5 px-3.5 py-2 border border-gray-700 bg-gray-950/75 hover:bg-gray-900 text-gray-100 text-xs sm:text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-40 whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 border border-gray-700 bg-gray-950/75 hover:bg-gray-900 text-gray-100 text-xs sm:text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-40 whitespace-nowrap shrink-0"
               title="导入整本作品"
             >
               {importingStory ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-              导入作品
+              <span className="hidden sm:inline">导入作品</span>
+              <span className="sm:hidden">导入</span>
             </RippleButton>
             <RippleButton
               onClick={() => setShowNew(true)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[var(--ink)] hover:bg-[var(--ink-2)] whitespace-nowrap shrink-0
+              className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[var(--ink)] hover:bg-[var(--ink-2)] whitespace-nowrap shrink-0
                          text-[var(--paper)] text-xs sm:text-sm font-semibold rounded-xl transition-colors"
             >
               <Plus size={16} />
@@ -791,14 +826,86 @@ export default function HomePage({ onSelectStory }: Props) {
                           {storyCharFlags[s.id] && ' · 角色卡'}
                           {storyRefFlags[s.id] && ' · 垫图'}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onSelectStory(s)}
-                          className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
-                        >
-                          打开
-                          <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
-                        </button>
+                        <div className="relative flex shrink-0 items-center gap-1" data-card-menu>
+                          <button
+                            type="button"
+                            onClick={() => setOpenMenuStoryId((id) => (id === s.id ? null : s.id))}
+                            className="lg:hidden inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)] transition-colors"
+                            aria-label={`更多操作：${s.title}`}
+                            title="更多操作"
+                          >
+                            <MoreHorizontal size={15} />
+                          </button>
+                          {openMenuStoryId === s.id && (
+                            <div className="studio-modal absolute right-0 bottom-full mb-1.5 w-36 rounded-xl py-1 z-30 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuStoryId(null);
+                                  handleCoverClick(s.id);
+                                }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-left text-[var(--ink)] hover:bg-[var(--paper-2)]"
+                              >
+                                <ImagePlus size={13} className="text-[var(--muted)]" />
+                                更换封面
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuStoryId(null);
+                                  openAssetGroupModal(s.id);
+                                }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-left text-[var(--ink)] hover:bg-[var(--paper-2)]"
+                              >
+                                <Users size={13} className="text-[var(--muted)]" />
+                                角色卡与垫图
+                              </button>
+                              <button
+                                type="button"
+                                disabled={exportingStoryId === s.id}
+                                onClick={() => {
+                                  setOpenMenuStoryId(null);
+                                  handleExport(s);
+                                }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-left text-[var(--ink)] hover:bg-[var(--paper-2)] disabled:opacity-40"
+                              >
+                                <Download size={13} className="text-[var(--muted)]" />
+                                导出整本
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuStoryId(null);
+                                  startEdit(s);
+                                }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-left text-[var(--ink)] hover:bg-[var(--paper-2)]"
+                              >
+                                <Pencil size={13} className="text-[var(--muted)]" />
+                                编辑信息
+                              </button>
+                              <div className="my-1 border-t border-[var(--rule)]" />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuStoryId(null);
+                                  handleDelete(s.id);
+                                }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-left text-red-500 hover:bg-red-950/60"
+                              >
+                                <Trash2 size={13} />
+                                删除作品
+                              </button>
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onSelectStory(s)}
+                            className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                          >
+                            打开
+                            <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+                          </button>
+                        </div>
                       </div>
                     </>
                   )}

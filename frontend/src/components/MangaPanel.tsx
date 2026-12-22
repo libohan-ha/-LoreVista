@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronUp, ChevronDown, ChevronRight, Download, ImageIcon, Loader2, Sparkles, Pencil, RefreshCw, Check, X, ImagePlus, Trash2, Square, SkipForward, KeyRound, GripVertical, Undo2 } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronRight, Download, ImageIcon, Loader2, Sparkles, Pencil, RefreshCw, Check, X, ImagePlus, Trash2, Square, SkipForward, KeyRound, GripVertical, Undo2, BookOpen, Users } from 'lucide-react';
 import {
   generateMangaStream,
   generateScenes,
@@ -43,16 +43,22 @@ import { SakugaProgress } from './Sakuga';
 import { Glass } from 'glisse';
 import { BackdropControls } from './ChatBackdrop';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
-import { BorderBeam } from 'border-beam';
 import { ThinkingOrb } from 'thinking-orbs';
 import { RippleButton } from './ui/RippleButton';
 import { SpotlightPanel } from './ui/SpotlightPanel';
 import { TextShimmer } from './ui/TextShimmer';
 import { InkWash } from './ui/InkWash';
 import { ImageCompare } from './ui/ImageCompare';
+import { MangaReaderModal } from './MangaReaderModal';
 
 interface Props {
   chapter: Chapter | null;
+  storyTitle?: string;
+  totalChapters?: number;
+  hasPrevChapter?: boolean;
+  hasNextChapter?: boolean;
+  onPrevChapter?: () => void;
+  onNextChapter?: () => void;
   onChapterRefresh?: (chapterId: number) => void;
   /** 统一设置面板的开关，由右上角的设置按钮控制 */
   settingsOpen?: boolean;
@@ -157,8 +163,21 @@ function SortableScene({ value, disabled, children }: { value: number; disabled:
   );
 }
 
-export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, onSettingsOpenChange, onOpenApiKey }: Props) {
+export default function MangaPanel({
+  chapter,
+  storyTitle,
+  totalChapters,
+  hasPrevChapter,
+  hasNextChapter,
+  onPrevChapter,
+  onNextChapter,
+  onChapterRefresh,
+  settingsOpen,
+  onSettingsOpenChange,
+  onOpenApiKey,
+}: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
+  const [readerOpen, setReaderOpen] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: DEFAULT_IMAGE_COUNT });
   const [statusMsg, setStatusMsg] = useState('');
   const [images, setImages] = useState<ImageItem[]>([]);
@@ -931,36 +950,40 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
         onChange={handleUploadPanelFile}
       />
       {/* Header */}
-      <div className="px-3 md:px-5 py-2.5 border-b border-gray-800/80 flex items-center justify-between gap-2 studio-bar">
+      <div className="px-3 md:px-5 py-2.5 border-b border-[color-mix(in_oklch,var(--ink)_12%,transparent)] flex items-center justify-between gap-2 studio-bar">
         <div className="hidden md:flex items-center gap-2 shrink-0">
-          <span className="h-2 w-2 rounded-full bg-amber-500/85" />
-          <h2 className="text-sm font-semibold text-gray-100 tracking-wide">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink)]/55" />
+          <h2 className="text-sm font-semibold text-[var(--ink)] tracking-wide">
             第 {chapter?.chapter_number ?? '–'} 话 · 漫画画板
           </h2>
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">
-          {!generating && (phase === 'idle' || phase === 'editing-scenes') && (
-            <BorderBeam
-              size="sm"
-              colorVariant="sunset"
-              theme="light"
-              active={!!chapter && !!chapter?.messages?.length && scenes.length === 0}
-              duration={4}
-              borderRadius={10}
-              strength={0.65}
-              glowSize={0.7}
+          {!generating && hasImages && (
+            <RippleButton
+              onClick={() => setReaderOpen(true)}
+              rippleColor="rgba(30, 24, 20, 0.12)"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl
+                         border border-[color-mix(in_oklch,var(--ink)_18%,transparent)] bg-[var(--paper)] hover:bg-[var(--paper-2)] text-[var(--ink)] transition-colors"
+              title="全屏沉浸阅读本话漫画"
             >
-              <RippleButton
-                onClick={handleGenerateScenes}
-                disabled={!chapter || !chapter?.messages?.length}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-[10px]
-                           bg-violet-600 hover:bg-violet-700 text-[oklch(97%_0.02_85)] shadow-[0_6px_16px_-6px_rgba(196,60,40,0.55)] disabled:opacity-40
-                           disabled:cursor-not-allowed transition-colors"
-              >
-                <RefreshCw size={13} />
-                {scenes.length > 0 ? '重新生成分镜' : '生成分镜'}
-              </RippleButton>
-            </BorderBeam>
+              <BookOpen size={13} className="text-[var(--accent)]" />
+              阅读模式
+            </RippleButton>
+          )}
+          {!generating && (phase === 'idle' || phase === 'editing-scenes') && (
+            <RippleButton
+              onClick={handleGenerateScenes}
+              disabled={!chapter || !chapter?.messages?.length}
+              rippleColor={scenes.length > 0 ? 'rgba(30, 24, 20, 0.12)' : 'rgba(255, 250, 240, 0.35)'}
+              className={
+                scenes.length > 0
+                  ? 'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-[color-mix(in_oklch,var(--ink)_18%,transparent)] bg-[var(--paper)] hover:bg-[var(--paper-2)] text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors'
+                  : 'flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-deep)] text-[var(--accent-ink)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors'
+              }
+            >
+              <RefreshCw size={13} />
+              {scenes.length > 0 ? '重生成分镜' : '生成分镜'}
+            </RippleButton>
           )}
           {!generating && phase === 'editing-scenes' && scenes.length > 0 && (
             <>
@@ -968,53 +991,48 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
               <div className="relative" ref={colorMenuRef}>
                 <button
                   onClick={() => setShowColorMenu((v) => !v)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border transition-all shadow-sm
-                    ${colorMode === 'color'
-                      ? 'bg-pink-900/50 hover:bg-pink-800 text-pink-300 border-pink-700'
-                      : 'bg-gray-900 hover:bg-gray-800 text-gray-200 border-gray-700'}`}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-[color-mix(in_oklch,var(--ink)_18%,transparent)] bg-[var(--paper)] hover:bg-[var(--paper-2)] text-[var(--ink)] transition-colors"
                 >
                   {colorMode === 'color' ? (
-                    <span className="w-3 h-3 rounded-full bg-gradient-to-br from-pink-400 via-blue-400 to-green-400 shrink-0" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 shrink-0" />
                   ) : (
-                    <span className="w-3 h-3 rounded-full bg-gradient-to-br from-white to-gray-600 shrink-0" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-white to-neutral-800 border border-[var(--ink)]/30 shrink-0" />
                   )}
                   {colorMode === 'color' ? '彩色' : '黑白'}
-                  <ChevronDown size={11} className={`transition-transform ${showColorMenu ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={11} className={`text-[var(--muted)] transition-transform ${showColorMenu ? 'rotate-180' : ''}`} />
                 </button>
                 {showColorMenu && (
                   <div className="absolute right-0 top-full mt-1.5 w-40 rounded-xl studio-modal z-50 overflow-hidden">
                     <button
                       onClick={() => handleSelectColorMode('bw')}
-                      className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-gray-800
-                        ${colorMode === 'bw' ? 'text-amber-400 font-semibold' : 'text-gray-300'}`}
+                      className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-[var(--paper-2)]
+                        ${colorMode === 'bw' ? 'text-[var(--accent)] font-semibold' : 'text-[var(--ink)]'}`}
                     >
-                      <span className="w-4 h-4 rounded border-2 border-gray-500 bg-gradient-to-br from-white to-gray-900 shrink-0" />
+                      <span className="w-4 h-4 rounded border border-[var(--ink)]/30 bg-gradient-to-br from-white to-neutral-900 shrink-0" />
                       黑白漫画
-                      {colorMode === 'bw' && <Check size={12} className="ml-auto text-amber-400" />}
+                      {colorMode === 'bw' && <Check size={12} className="ml-auto text-[var(--accent)]" />}
                     </button>
                     <button
                       onClick={() => handleSelectColorMode('color')}
-                      className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-gray-800
-                        ${colorMode === 'color' ? 'text-amber-400 font-semibold' : 'text-gray-300'}`}
+                      className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-[var(--paper-2)]
+                        ${colorMode === 'color' ? 'text-[var(--accent)] font-semibold' : 'text-[var(--ink)]'}`}
                     >
-                      <span className="w-4 h-4 rounded border-2 border-gray-500 bg-gradient-to-br from-pink-400 via-blue-400 to-green-400 shrink-0" />
+                      <span className="w-4 h-4 rounded border border-[var(--ink)]/30 bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 shrink-0" />
                       彩色漫画
-                      {colorMode === 'color' && <Check size={12} className="ml-auto text-amber-400" />}
+                      {colorMode === 'color' && <Check size={12} className="ml-auto text-[var(--accent)]" />}
                     </button>
                   </div>
                 )}
               </div>
-              {/* Generate button */}
-              <BorderBeam size="sm" colorVariant="gold" theme="light" duration={3.6} borderRadius={10} strength={0.72} glowSize={0.7}>
-                <RippleButton
-                  onClick={handleGenerateImages}
-                  className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-[10px]
-                             bg-amber-500 hover:bg-amber-400 text-gray-950 shadow-sm transition-colors"
-                >
-                  <Sparkles size={13} />
-                  {existingImages.length > 0 && existingImages.length < imageCount ? '继续生成漫画' : '生成漫画'}
-                </RippleButton>
-              </BorderBeam>
+              {/* Generate button — 唯一朱红主操作 */}
+              <RippleButton
+                onClick={handleGenerateImages}
+                className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-xl
+                           bg-[var(--accent)] hover:bg-[var(--accent-deep)] text-[var(--accent-ink)] transition-colors"
+              >
+                <Sparkles size={13} />
+                {existingImages.length > 0 && existingImages.length < imageCount ? '继续生成漫画' : '生成漫画'}
+              </RippleButton>
             </>
           )}
           {phase === 'generating-scenes' && (
@@ -1074,7 +1092,7 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
                 <Square size={10} />
                 停止
               </button>
-              <span className="text-amber-400 font-mono font-bold">
+              <span className="text-[var(--accent)] font-mono font-bold tabular-nums">
                 {Math.round((liveProgress.current / liveProgress.total) * 100)}%
               </span>
             </div>
@@ -1086,9 +1104,9 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
               className="w-full"
             />
           </div>
-          <div className="flex justify-between mt-2 text-[10px] text-gray-600">
+          <div className="flex justify-between mt-2 text-[10px] text-[var(--muted)] tabular-nums">
             {Array.from({ length: liveProgress.total }, (_, i) => (
-              <span key={i} className={i < liveProgress.current ? 'text-amber-500' : ''}>
+              <span key={i} className={i < liveProgress.current ? 'text-[var(--accent)] font-semibold' : ''}>
                 {i + 1}
               </span>
             ))}
@@ -1111,28 +1129,31 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
       <div className="flex-1 overflow-y-auto px-4 md:px-5 py-4 manga-draft-grid">
         {/* Character profiles card */}
         {(phase === 'idle' || phase === 'editing-scenes') && (
-          <SpotlightPanel className="mb-4 rounded-2xl studio-card overflow-hidden">
+          <SpotlightPanel className="mb-4 rounded-xl border border-[color-mix(in_oklch,var(--ink)_12%,transparent)] bg-[var(--paper)]/90 overflow-hidden">
             <button
               onClick={() => setCharExpanded((v) => !v)}
-              className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-gray-200 tracking-wide hover:bg-gray-900/50 transition-colors"
+              className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-[var(--ink)] tracking-wide hover:bg-[var(--paper-2)]/70 transition-colors"
             >
               <span className="flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-violet-950 text-violet-500 text-xs">
-                  🎭
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--paper-2)] text-[var(--ink-2)]">
+                  <Users size={13} />
                 </span>
                 <span>角色外貌卡</span>
                 {charText && charSource === 'story' && (
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-900/60 text-blue-300 border border-blue-800/60">继承自首页</span>
+                  <span className="text-[11px] font-normal text-[var(--muted)]">· 继承自首页</span>
                 )}
                 {charText && charSource === 'asset_group' && (
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-violet-950 text-violet-400 border border-violet-800/40">来自设定组</span>
+                  <span className="text-[11px] font-normal text-[var(--muted)]">· 来自设定组</span>
                 )}
                 {charText && charSource === 'chapter' && (
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-800/60">本话自定义</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                    本话自定义
+                  </span>
                 )}
-                {!charText && <span className="text-[11px] font-normal text-gray-500">未设定</span>}
+                {!charText && <span className="text-[11px] font-normal text-[var(--muted)]">未设定</span>}
               </span>
-              <span className="rounded-lg p-1 text-gray-500">
+              <span className="rounded-lg p-1 text-[var(--muted)]">
                 {charExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </span>
             </button>
@@ -1294,19 +1315,19 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
             transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col items-center justify-center min-h-[calc(100%-84px)] py-10 px-4"
           >
-            <SpotlightPanel className="studio-card rounded-3xl p-8 max-w-sm w-full text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-950 to-amber-900/70 border border-violet-600/20">
+            <SpotlightPanel className="rounded-2xl border border-[color-mix(in_oklch,var(--ink)_14%,transparent)] bg-[var(--paper)]/95 p-8 max-w-sm w-full text-center shadow-sm">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--paper-2)] border border-[color-mix(in_oklch,var(--ink)_12%,transparent)]">
                 <ThinkingOrb state="shaping" size={32} theme="light" color="#c83e2b" />
               </div>
-              <h3 className="text-base font-serif-sc font-semibold text-gray-100">分镜画板已就绪</h3>
-              <p className="mt-2 text-xs text-gray-500 leading-relaxed">
+              <h3 className="text-base font-serif-sc font-semibold text-[var(--ink)]">分镜画板已就绪</h3>
+              <p className="mt-2 text-xs text-[var(--muted)] leading-relaxed">
                 在左侧与 AI 完成对话或粘贴小说后，点击右上角「生成分镜」，系统将自动拆解镜头与画面描述。
               </p>
               {chapter && chapter.messages && chapter.messages.length > 0 && (
                 <div className="mt-5 flex justify-center">
                   <RippleButton
                     onClick={handleGenerateScenes}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 px-4 py-2 text-xs font-semibold text-[oklch(97%_0.02_85)] shadow-[0_8px_20px_-6px_rgba(196,60,40,0.5)] transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-deep)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-colors"
                   >
                     <Sparkles size={13} />
                     立即生成本话分镜
@@ -1980,6 +2001,20 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
           </div>
         </div>
       ), document.body)}
+
+      <MangaReaderModal
+        open={readerOpen}
+        onClose={() => setReaderOpen(false)}
+        storyTitle={storyTitle}
+        chapterNumber={chapter?.chapter_number}
+        totalChapters={totalChapters}
+        hasPrevChapter={hasPrevChapter}
+        hasNextChapter={hasNextChapter}
+        onPrevChapter={onPrevChapter}
+        onNextChapter={onNextChapter}
+        images={displayImages}
+        imageVersions={imageVersions}
+      />
     </div>
   );
 }

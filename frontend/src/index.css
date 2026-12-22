@@ -185,23 +185,6 @@ h1, h2, h3, h4, .font-serif-sc {
     0 8px 20px -6px rgba(18, 12, 8, 0.12);
 }
 
-/* Aurora drift keyframes */
-@keyframes auroraDrift1 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(42px, 28px, 0) scale(1.08); }
-}
-@keyframes auroraDrift2 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-36px, 24px, 0) scale(1.06); }
-}
-@keyframes auroraDrift3 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(24px, -30px, 0) scale(1.05); }
-}
-.aurora-blob-1 { animation: auroraDrift1 16s ease-in-out infinite; }
-.aurora-blob-2 { animation: auroraDrift2 20s ease-in-out infinite; }
-.aurora-blob-3 { animation: auroraDrift3 24s ease-in-out infinite; }
-
 /* Motion Primitives style TextShimmer */
 @keyframes textShimmer {
   0% { background-position: 180% 50%; }
@@ -296,6 +279,16 @@ h1, h2, h3, h4, .font-serif-sc {
   mask: radial-gradient(ellipse 60% 55% at 88% 8%, #000, transparent 70%);
 }
 
+/* 漫画格悬停微缩放 */
+.lv-panel-img {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 380ms var(--ease-out);
+}
+g:hover > .lv-panel-img {
+  transform: scale(1.055);
+}
+
 /* 斜着的墨色字带，一直往左走 */
 @keyframes lvMarquee {
   from { transform: translateX(0); }
@@ -354,7 +347,7 @@ h1, h2, h3, h4, .font-serif-sc {
 .ink-text-in { animation: inkTextIn 0.55s ease-out both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora-blob-1, .aurora-blob-2, .aurora-blob-3, .text-shimmer,
+  .text-shimmer,
   .ink-wash > span, .ink-text-in, .lv-speedlines, .lv-marquee {
     animation: none;
   }
@@ -469,10 +462,6 @@ sakuga-toast::part(toast) {
   font: 600 13px/1.5 var(--font-sans);
   white-space: normal;
   align-items: flex-start;
-}
-sakuga-toast::part(toast) .msg {
-  padding-top: 4px;
-  min-width: 0;
 }
 
 /* 进度条：占满容器宽度 */

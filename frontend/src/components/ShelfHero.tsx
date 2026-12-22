@@ -155,19 +155,38 @@ export function ShelfHero({ featured, onContinue, onNew }: Props) {
         )}
       </div>
 
-      {/* 右：最近作品摊开的一页漫画 */}
-      <div className="relative mx-auto w-full max-w-[460px] lg:max-w-[500px] lg:justify-self-end">
+      {/* 右：最近作品摊开的一页漫画（可点击直接继续） */}
+      <div
+        role={featured ? 'button' : undefined}
+        tabIndex={featured ? 0 : undefined}
+        onClick={featured ? () => onContinue(featured.story) : undefined}
+        onKeyDown={
+          featured
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onContinue(featured.story);
+                }
+              }
+            : undefined
+        }
+        aria-label={featured ? `打开《${featured.story.title}》继续创作` : undefined}
+        className={`group/page relative mx-auto w-full max-w-[460px] lg:max-w-[500px] lg:justify-self-end focus-ring rounded-[3px] ${
+          featured ? 'cursor-pointer' : ''
+        }`}
+      >
         <div aria-hidden="true" className="lv-speedlines" />
         <motion.div
           aria-hidden="true"
           initial={{ opacity: 0, rotate: 0 }}
           animate={{ opacity: 1, rotate: 5 }}
           transition={{ duration: 0.8, delay: 0.25, ease: EASE }}
-          className="absolute inset-0 translate-x-3 translate-y-2 rounded-[3px] bg-[var(--paper-2)] shadow-[0_24px_48px_-20px_rgba(28,20,14,0.35)]"
+          className="absolute inset-0 translate-x-3 translate-y-2 rounded-[3px] bg-[var(--paper-2)] shadow-[0_24px_48px_-20px_rgba(28,20,14,0.35)] transition-transform duration-500 group-hover/page:translate-x-4 group-hover/page:translate-y-3"
         />
         <motion.div
           initial={{ opacity: 0, rotate: -6, y: 24 }}
           animate={{ opacity: 1, rotate: -2, y: 0 }}
+          whileHover={featured ? { rotate: -0.8, y: -4 } : undefined}
           transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
           className="relative aspect-[100/125] rounded-[3px] bg-[oklch(99%_0.004_85)] p-[4.5%] shadow-[0_34px_70px_-24px_rgba(28,20,14,0.45),0_6px_16px_-6px_rgba(28,20,14,0.12)]"
         >
@@ -178,6 +197,15 @@ export function ShelfHero({ featured, onContinue, onNew }: Props) {
               <InkWash active={false} />
               <p className="absolute inset-x-0 bottom-6 text-center text-xs text-[var(--muted)]">第一张分镜会出现在这里</p>
             </div>
+          )}
+          {featured && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-[var(--ink)]/85 px-3 py-1 text-[11px] font-medium text-[var(--paper)] opacity-0 translate-y-1 transition-all duration-250 group-hover/page:opacity-100 group-hover/page:translate-y-0"
+            >
+              继续《{featured.story.title}》
+              <ArrowRight size={11} />
+            </span>
           )}
         </motion.div>
 
