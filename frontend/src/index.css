@@ -229,10 +229,45 @@ h1, h2, h3, h4, .font-serif-sc {
   background-size: 22px 22px;
 }
 
+/* 等图时的墨晕：几团墨在纸上慢慢洇开、收回，正在画的那格墨更浓 */
+@keyframes inkBloom {
+  0%   { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+  35%  { opacity: var(--ink-peak, 0.5); }
+  100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+}
+.ink-wash { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ink-wash > span {
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklch, var(--ink) 30%, transparent) 0%, transparent 68%);
+  animation: inkBloom 5.6s ease-out infinite;
+  opacity: 0;
+}
+.ink-wash > span:nth-child(1) { left: 30%; top: 40%; animation-delay: 0s; }
+.ink-wash > span:nth-child(2) { left: 66%; top: 58%; animation-delay: 1.4s; }
+.ink-wash > span:nth-child(3) { left: 48%; top: 28%; animation-delay: 2.8s; }
+.ink-wash > span:nth-child(4) { left: 40%; top: 72%; animation-delay: 4.2s; }
+.ink-wash[data-active="true"] > span { --ink-peak: 0.85; }
+.ink-wash[data-active="true"] > span:nth-child(2) {
+  background: radial-gradient(circle, color-mix(in oklch, var(--accent) 26%, transparent) 0%, transparent 68%);
+}
+.ink-wash[data-active="false"] > span { --ink-peak: 0.28; animation-duration: 9s; }
+
+/* AI 输出的字像墨迹渗出来 */
+@keyframes inkTextIn {
+  from { opacity: 0; filter: blur(3px); }
+  to   { opacity: 1; filter: blur(0); }
+}
+.ink-text-in { animation: inkTextIn 0.55s ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .aurora-blob-1, .aurora-blob-2, .aurora-blob-3, .text-shimmer {
+  .aurora-blob-1, .aurora-blob-2, .aurora-blob-3, .text-shimmer,
+  .ink-wash > span, .ink-text-in {
     animation: none;
   }
+  .ink-wash > span { opacity: 0.3; transform: translate(-50%, -50%); }
 }
 
 .focus-ring:focus-visible {

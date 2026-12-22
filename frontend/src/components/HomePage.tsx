@@ -39,6 +39,7 @@ import {
 import { SakugaButton, SakugaToast } from './Sakuga';
 import { motion, AnimatePresence } from 'motion/react';
 import { BorderBeam } from 'border-beam';
+import { CountUp } from './ui/CountUp';
 import { TiltedBookCard } from './ui/TiltedBookCard';
 import { SpotlightPanel } from './ui/SpotlightPanel';
 import { BlurText } from './ui/BlurText';
@@ -516,16 +517,17 @@ export default function HomePage({ onSelectStory }: Props) {
             <SpotlightPanel className="studio-card rounded-2xl px-4 py-2.5">
               <div className="text-[11px] text-gray-500">书架藏书</div>
               <div className="mt-0.5 flex items-baseline gap-1">
-                <span className="text-2xl font-serif-sc font-bold tabular-nums text-gray-50">{stories.length}</span>
+                <CountUp value={stories.length} className="text-2xl font-serif-sc font-bold tabular-nums text-gray-50" />
                 <span className="text-xs text-gray-500">部作品</span>
               </div>
             </SpotlightPanel>
             <SpotlightPanel className="studio-card rounded-2xl px-4 py-2.5">
               <div className="text-[11px] text-gray-500">已设角色卡</div>
               <div className="mt-0.5 flex items-baseline gap-1">
-                <span className="text-2xl font-serif-sc font-bold tabular-nums text-violet-500">
-                  {Object.values(storyCharFlags).filter(Boolean).length}
-                </span>
+                <CountUp
+                  value={Object.values(storyCharFlags).filter(Boolean).length}
+                  className="text-2xl font-serif-sc font-bold tabular-nums text-violet-500"
+                />
                 <span className="text-xs text-gray-500">部</span>
               </div>
             </SpotlightPanel>

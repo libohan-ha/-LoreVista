@@ -9,6 +9,7 @@ import { recallTint, type GlassInk } from '../glass';
 import { AnimatedPillTabs } from './ui/AnimatedPillTabs';
 import { RippleButton } from './ui/RippleButton';
 import { TextShimmer } from './ui/TextShimmer';
+import { InkStreamText } from './ui/InkStreamText';
 
 type Mode = 'chat' | 'import';
 const MAX_IMPORT_CHARS = 50000;
@@ -390,7 +391,7 @@ export default function ChatPanel({ chapter, coverImage, onMessageSent, onChapte
                     <TextShimmer>正在执笔…</TextShimmer>
                   </div>
                   <div className="lg-surface relative max-w-full px-4 py-3 rounded-2xl rounded-bl-sm font-serif-sc text-[15px] leading-[1.85] whitespace-pre-wrap border border-violet-500/25 shadow-sm">
-                    {streamContent}
+                    <InkStreamText text={streamContent} />
                     <span className="inline-block w-1.5 h-4 ml-1 align-middle bg-violet-500 animate-pulse rounded-sm" />
                   </div>
                   <button

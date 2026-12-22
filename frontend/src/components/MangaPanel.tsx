@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronUp, ChevronDown, ChevronRight, Download, ImageIcon, Loader2, Sparkles, Pencil, RefreshCw, Check, X, ImagePlus, Trash2, Square, SkipForward, KeyRound } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronRight, Download, ImageIcon, Loader2, Sparkles, Pencil, RefreshCw, Check, X, ImagePlus, Trash2, Square, SkipForward, KeyRound, GripVertical, Undo2 } from 'lucide-react';
 import {
   generateMangaStream,
   generateScenes,
@@ -42,12 +42,14 @@ import { genStore } from '../genStore';
 import { SakugaProgress } from './Sakuga';
 import { Glass } from 'glisse';
 import { BackdropControls } from './ChatBackdrop';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { BorderBeam } from 'border-beam';
 import { ThinkingOrb } from 'thinking-orbs';
 import { RippleButton } from './ui/RippleButton';
 import { SpotlightPanel } from './ui/SpotlightPanel';
 import { TextShimmer } from './ui/TextShimmer';
+import { InkWash } from './ui/InkWash';
+import { ImageCompare } from './ui/ImageCompare';
 
 interface Props {
   chapter: Chapter | null;
@@ -69,6 +71,92 @@ type Phase = 'idle' | 'generating-scenes' | 'editing-scenes' | 'generating-image
 type SceneRevisionDraft = SceneRevisionEntry;
 const DEFAULT_IMAGE_COUNT = 10;
 
+/** 重新生成单张前留下的旧图，用来做新旧对比、需要时换回去 */
+interface PreviousImage {
+  blob: Blob;
+  url: string;
+}
+
+const readBlobAsDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result || ''));
+  reader.onerror = () => reject(new Error('读取图片失败'));
+  reader.readAsDataURL(blob);
+});
+
+/** 新到的漫画格从模糊的灰墨里「显影」出来。图片下载完才开始，免得对着空白播动画。 */
+const DEVELOP_FROM = { opacity: 0, filter: 'blur(14px) grayscale(1) contrast(1.6)', clipPath: 'circle(0% at 50% 50%)' };
+const DEVELOP_TO = { opacity: 1, filter: 'blur(0px) grayscale(0) contrast(1)', clipPath: 'circle(75% at 50% 50%)' };
+
+type DevelopImgProps = {
+  fresh: boolean;
+  ref?: React.Ref<HTMLImageElement>;
+  src: string;
+  alt: string;
+  className?: string;
+  loading?: 'lazy' | 'eager';
+  decoding?: 'async' | 'sync' | 'auto';
+};
+
+function DevelopImg({ fresh, ...props }: DevelopImgProps) {
+  const [loaded, setLoaded] = useState(false);
+  if (!fresh) return <img {...props} />;
+  return (
+    <motion.img
+      {...props}
+      initial={DEVELOP_FROM}
+      animate={loaded ? DEVELOP_TO : DEVELOP_FROM}
+      transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
+      onLoad={() => setLoaded(true)}
+    />
+  );
+}
+
+/** 大图从缩略图所在位置放大出来：算出大图最终的大小和位置，再从缩略图的位置补间过去 */
+type LightboxOrigin = { number: number; ratio: number; rect: DOMRect; thumbSrc: string };
+const lightboxBox = (ratio: number) => {
+  const width = Math.min(window.innerWidth * 0.9, window.innerHeight * 0.75 * ratio);
+  return { width, height: width / ratio };
+};
+const flipFromRect = (rect: DOMRect, ratio: number) => {
+  const { width } = lightboxBox(ratio);
+  return {
+    x: rect.left + rect.width / 2 - window.innerWidth / 2,
+    y: rect.top + rect.height / 2 - window.innerHeight / 2,
+    scale: rect.width / width,
+    opacity: 1,
+  };
+};
+const LIGHTBOX_SPRING = { type: 'spring', stiffness: 260, damping: 30, mass: 0.9 } as const;
+
+/** 分镜脚本里可拖动排序的一条，只能按住左边的把手拖，免得和文字选择、按钮点击打架 */
+function SortableScene({ value, disabled, children }: { value: number; disabled: boolean; children: React.ReactNode }) {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item
+      value={value}
+      dragListener={false}
+      dragControls={controls}
+      className="relative rounded-lg border border-gray-800 bg-gray-900/60 overflow-hidden"
+      whileDrag={{ scale: 1.02, boxShadow: '0 18px 36px -14px rgba(18,12,8,0.35)', zIndex: 5 }}
+    >
+      <div className="flex items-start gap-1 p-3 pl-1.5">
+        <button
+          type="button"
+          aria-label="按住拖动调整顺序"
+          title={disabled ? '编辑中不能拖动' : '按住拖动调整顺序'}
+          disabled={disabled}
+          onPointerDown={(e) => { if (!disabled) controls.start(e); }}
+          className="shrink-0 mt-0.5 p-0.5 rounded text-gray-600 hover:text-gray-300 cursor-grab active:cursor-grabbing touch-none disabled:opacity-30 disabled:cursor-not-allowed"
+        >
+          <GripVertical size={14} />
+        </button>
+        {children}
+      </div>
+    </Reorder.Item>
+  );
+}
+
 export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, onSettingsOpenChange, onOpenApiKey }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState({ current: 0, total: DEFAULT_IMAGE_COUNT });
@@ -88,8 +176,23 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
   const [editingIdx, setEditingIdx] = useState<number>(-1);
   const [editText, setEditText] = useState('');
   const [savingScenes, setSavingScenes] = useState(false);
+  const [scenesReordered, setScenesReordered] = useState(false);
   const [regenIdx, setRegenIdx] = useState<number>(-1);
   const [imageVersions, setImageVersions] = useState<Record<number, number>>({});
+  // 这次打开页面后才生成出来的格子，只有它们播放显影动画
+  const [freshNumbers, setFreshNumbers] = useState<Set<number>>(() => new Set());
+  const [previousImages, setPreviousImages] = useState<Record<number, PreviousImage>>({});
+  const [restoringNumber, setRestoringNumber] = useState(-1);
+  // 从哪一格点开的大图：只有这一格做「从缩略图放大」的动画
+  const [lightboxOrigin, setLightboxOrigin] = useState<LightboxOrigin | null>(null);
+  // 关大图时缩回哪里：放大前的那张缩略图还在屏幕上就缩回去，否则淡出
+  const [lightboxExit, setLightboxExit] = useState<Record<string, number>>({ opacity: 0, scale: 0.96 });
+  const thumbRefs = useRef(new Map<number, HTMLImageElement>());
+  // 分镜条目的稳定 key，拖动排序时用
+  const [sceneKeys, setSceneKeys] = useState<number[]>([]);
+  if (sceneKeys.length !== scenes.length) {
+    setSceneKeys(scenes.map((_, i) => i));
+  }
   const [charText, setCharText] = useState('');
   const [charSource, setCharSource] = useState<CharacterSource>('none');
   const [assetGroups, setAssetGroups] = useState<AssetGroup[]>([]);
@@ -118,6 +221,11 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
   const panelUploadInputRef = useRef<HTMLInputElement>(null);
   const panelUploadNumberRef = useRef<number | null>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
+  const previousImagesRef = useRef(previousImages);
+  useEffect(() => { previousImagesRef.current = previousImages; }, [previousImages]);
+  useEffect(() => () => {
+    Object.values(previousImagesRef.current).forEach((p) => URL.revokeObjectURL(p.url));
+  }, []);
   const chapterLoadRequestRef = useRef(0);
   const sceneAbortRef = useRef<AbortController | null>(null);
   const mangaAbortRef = useRef<Map<number, AbortController>>(new Map());
@@ -149,8 +257,16 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
     setScenes([]);
     setExpandedScenes(new Set());
     setEditingIdx(-1);
+    setScenesReordered(false);
     setRegenIdx(-1);
     setImageVersions({});
+    setFreshNumbers(new Set());
+    setPreviousImages((prev) => {
+      Object.values(prev).forEach((p) => URL.revokeObjectURL(p.url));
+      return {};
+    });
+    setRestoringNumber(-1);
+    setLightboxOrigin(null);
     setCharText('');
     setCharSource('none');
     setAssetGroups([]);
@@ -395,11 +511,21 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
     });
   };
 
+  // 拖动排序：keys 记录每条原来在哪，按新顺序重排文字和展开状态
+  const handleReorderScenes = (nextKeys: number[]) => {
+    const fromIndex = nextKeys.map((k) => sceneKeys.indexOf(k));
+    setScenes((prev) => fromIndex.map((i) => prev[i]));
+    setExpandedScenes((prev) => new Set(fromIndex.flatMap((oldIdx, newIdx) => (prev.has(oldIdx) ? [newIdx] : []))));
+    setSceneKeys(nextKeys);
+    setScenesReordered(true);
+  };
+
   const handleSaveAllScenes = async () => {
     if (!chapter) return;
     setSavingScenes(true);
     try {
       await updateScenes(chapter.id, scenes);
+      setScenesReordered(false);
     } catch (err: any) {
       setErrorMsg(err.message);
     } finally {
@@ -417,6 +543,17 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
     const timeoutId = window.setTimeout(() => controller.abort(), 12 * 60 * 1000);
     setRegenIdx(imageNumber);
     setErrorMsg('');
+    // 后端换图成功后会删掉旧文件，所以先在浏览器里留一份旧图做对比
+    const oldItem = imageByNumber.get(imageNumber);
+    let oldBlob: Blob | null = null;
+    if (oldItem) {
+      try {
+        const res = await fetch(mangaImageUrl(oldItem.image_path, imageVersions[imageNumber]));
+        if (res.ok) oldBlob = await res.blob();
+      } catch {
+        oldBlob = null; // 拿不到旧图只是没法对比，不影响重新生成
+      }
+    }
     try {
       // Save scenes first
       await updateScenes(targetId, scenes);
@@ -436,6 +573,13 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
         return updated.sort((a, b) => a.image_number - b.image_number);
       });
       setImageVersions((prev) => ({ ...prev, [imageNumber]: Date.now() }));
+      if (oldBlob) {
+        const blob = oldBlob;
+        setPreviousImages((prev) => {
+          if (prev[imageNumber]) URL.revokeObjectURL(prev[imageNumber].url);
+          return { ...prev, [imageNumber]: { blob, url: URL.createObjectURL(blob) } };
+        });
+      }
       onChapterRefresh?.(targetId);
     } catch (err: any) {
       if (activeChapterIdRef.current === targetId) {
@@ -445,6 +589,50 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
     } finally {
       window.clearTimeout(timeoutId);
       if (activeChapterIdRef.current === targetId) setRegenIdx(-1);
+    }
+  };
+
+  const dropPreviousImage = (imageNumber: number) => {
+    setPreviousImages((prev) => {
+      if (!prev[imageNumber]) return prev;
+      URL.revokeObjectURL(prev[imageNumber].url);
+      const next = { ...prev };
+      delete next[imageNumber];
+      return next;
+    });
+  };
+
+  // 新图不满意：把留着的旧图重新上传回这一格
+  const handleRestorePreviousImage = async (imageNumber: number) => {
+    if (!chapter) return;
+    const previous = previousImages[imageNumber];
+    if (!previous) return;
+    const targetId = chapter.id;
+    setRestoringNumber(imageNumber);
+    try {
+      const base64 = await readBlobAsDataUrl(previous.blob);
+      const result = await uploadMangaImage(targetId, imageNumber, base64, scenes[imageNumber - 1] || '');
+      if (activeChapterIdRef.current !== targetId) return;
+      const restored: ImageItem = {
+        image_number: result.image_number,
+        image_path: result.image_path,
+        prompt: result.prompt,
+      };
+      setImages((prev) => {
+        const updated = prev.length > 0 ? [...prev] : [...existingImages];
+        const idx = updated.findIndex((i) => i.image_number === imageNumber);
+        if (idx >= 0) updated[idx] = restored;
+        else updated.push(restored);
+        return updated.sort((a, b) => a.image_number - b.image_number);
+      });
+      setImageVersions((prev) => ({ ...prev, [imageNumber]: Date.now() }));
+      dropPreviousImage(imageNumber);
+      setErrorMsg('');
+      onChapterRefresh?.(targetId);
+    } catch (err: any) {
+      if (activeChapterIdRef.current === targetId) setErrorMsg(`第${imageNumber}张换回旧图失败: ${err.message}`);
+    } finally {
+      if (activeChapterIdRef.current === targetId) setRestoringNumber(-1);
     }
   };
 
@@ -530,6 +718,11 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
 
     setImages([]);
     setErrorMsg('');
+    setFreshNumbers(new Set());
+    setPreviousImages((prev) => {
+      Object.values(prev).forEach((p) => URL.revokeObjectURL(p.url));
+      return {};
+    });
 
     const targetId = chapter.id;
     const targetTotal = imageCount;
@@ -563,6 +756,7 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
           genStore.pushImage(targetId, imageItem);
           mergeLocalImage(imageItem);
           if (activeChapterIdRef.current === targetId) {
+            setFreshNumbers((prev) => new Set(prev).add(event.data.image_number));
             setSkippedNumbers((prev) => {
               const next = new Set(prev);
               next.delete(event.data.image_number);
@@ -645,12 +839,26 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
   };
 
   const handleLightboxNav = useCallback((dir: 'prev' | 'next') => {
+    // 翻页后不再是「从缩略图放大」的那张，关闭时直接淡出
+    setLightboxOrigin(null);
     setLightboxIdx((cur) => {
       if (dir === 'prev' && cur > 0) return cur - 1;
       if (dir === 'next' && cur < displayImages.length - 1) return cur + 1;
       return cur;
     });
   }, [displayImages.length]);
+
+  const closeLightbox = useCallback(() => {
+    // 放大前的那张缩略图如果还在屏幕上，就缩回到它现在的位置
+    const origin = lightboxOrigin;
+    const thumb = origin ? thumbRefs.current.get(origin.number) : undefined;
+    const rect = thumb?.getBoundingClientRect();
+    const visible = !!rect && rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+    setLightboxExit(origin && rect && visible
+      ? { ...flipFromRect(rect, origin.ratio), opacity: 1 }
+      : { opacity: 0, scale: 0.96 });
+    setLightboxIdx(-1);
+  }, [lightboxOrigin]);
 
   useEffect(() => {
     if (lightboxIdx < 0) return;
@@ -663,7 +871,7 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); handleLightboxNav('prev'); }
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); handleLightboxNav('next'); }
-      if (e.key === 'Escape') setLightboxIdx(-1);
+      if (e.key === 'Escape') closeLightbox();
     };
     const wheelHandler = (e: WheelEvent) => {
       if (e.ctrlKey || e.metaKey) {
@@ -685,7 +893,7 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
       window.removeEventListener('keydown', handler);
       lb?.removeEventListener('wheel', wheelHandler);
     };
-  }, [lightboxIdx, handleLightboxNav]);
+  }, [lightboxIdx, handleLightboxNav, closeLightbox]);
 
   const generating = isLiveGenerating || phase === 'generating-images';
 
@@ -1016,19 +1224,24 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
         {scenes.length > 0 && displayImages.length === 0 && !generating && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">分镜脚本（可编辑）</h3>
-              <button
-                onClick={handleSaveAllScenes}
-                disabled={savingScenes}
-                className="text-xs text-violet-400 hover:text-violet-300 transition-colors"
-              >
-                {savingScenes ? '保存中…' : '保存修改'}
-              </button>
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                分镜脚本（可编辑）
+                <span className="ml-2 normal-case font-normal text-gray-600">按住左侧把手可拖动调整顺序</span>
+              </h3>
+              <div className="flex items-center gap-2">
+                {scenesReordered && <span className="text-[11px] text-amber-400">顺序已调整，未保存</span>}
+                <button
+                  onClick={handleSaveAllScenes}
+                  disabled={savingScenes}
+                  className="text-xs text-violet-400 hover:text-violet-300 transition-colors"
+                >
+                  {savingScenes ? '保存中…' : '保存修改'}
+                </button>
+              </div>
             </div>
-            <div className="space-y-2">
+            <Reorder.Group axis="y" values={sceneKeys} onReorder={handleReorderScenes} className="space-y-2">
               {scenes.map((scene, idx) => (
-                <div key={idx} className="rounded-lg border border-gray-800 bg-gray-900/60 overflow-hidden">
-                  <div className="flex items-start gap-2 p-3">
+                <SortableScene key={sceneKeys[idx] ?? idx} value={sceneKeys[idx] ?? idx} disabled={editingIdx >= 0}>
                     <span className="shrink-0 w-6 h-6 flex items-center justify-center rounded bg-gray-800 text-[10px] text-gray-400 font-mono mt-0.5">
                       {idx + 1}
                     </span>
@@ -1067,10 +1280,9 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
                         </>
                       )}
                     </div>
-                  </div>
-                </div>
+                </SortableScene>
               ))}
-            </div>
+            </Reorder.Group>
           </div>
         )}
 
@@ -1113,7 +1325,8 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
             const isRegenerating = regenIdx === image_number;
             const isCurrentGenerating = generating && liveProgress.current === image_number && !img;
             const isSkipped = liveSkippedNumbers.has(image_number) && !img;
-            const canRegenerateImage = !generating && allGalleryImagesReady && !isRegenerating;
+            const canRegenerateImage = !generating && allGalleryImagesReady && !isRegenerating && regenIdx < 0;
+            const previous = previousImages[image_number];
             const regenerateTitle = generating
               ? '全部图片生成完成后可重新生成'
               : allGalleryImagesReady
@@ -1121,16 +1334,60 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
                 : '图片尚未全部生成，完成后可重新生成';
             return (
               <div key={image_number} className="group">
-                {img ? (
+                {img && previous ? (
+                <div className="relative rounded-none overflow-hidden border border-violet-600/50 bg-gray-900">
+                  <ImageCompare
+                    before={previous.url}
+                    after={mangaImageUrl(img.image_path, imageVersions[image_number])}
+                    alt={`Panel ${image_number}`}
+                  />
+                  <div className="absolute top-3 left-3 px-2 py-0.5 bg-black/70 rounded text-[10px] text-gray-300 font-mono pointer-events-none">
+                    {image_number}/{imageCount} · 拖动竖线对比新旧
+                  </div>
+                  <div className="flex items-center justify-end gap-2 border-t border-gray-800 bg-gray-950/90 px-3 py-2">
+                    <span className="mr-auto text-[11px] text-gray-500">重新生成完成，留哪一张？</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleRestorePreviousImage(image_number)}
+                      disabled={restoringNumber === image_number}
+                      className="flex items-center gap-1 rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs font-medium text-gray-300 hover:bg-gray-800 transition-colors disabled:opacity-40"
+                    >
+                      {restoringNumber === image_number ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />}
+                      换回旧图
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => dropPreviousImage(image_number)}
+                      disabled={restoringNumber === image_number}
+                      className="flex items-center gap-1 rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-[oklch(97%_0.02_85)] hover:bg-violet-700 transition-colors disabled:opacity-40"
+                    >
+                      <Check size={12} />
+                      保留新图
+                    </button>
+                  </div>
+                </div>
+                ) : img ? (
                 <div
                   className="relative rounded-none overflow-hidden border border-gray-800 bg-gray-900 cursor-pointer
                              hover:border-gray-600 transition-colors"
                   onClick={() => {
                     const idx = imageIndexByNumber.get(image_number);
-                    if (idx !== undefined) setLightboxIdx(idx);
+                    if (idx === undefined) return;
+                    const thumb = thumbRefs.current.get(image_number);
+                    const ratio = thumb && thumb.naturalWidth > 0 ? thumb.naturalWidth / thumb.naturalHeight : 0;
+                    setLightboxOrigin(thumb && ratio > 0
+                      ? { number: image_number, ratio, rect: thumb.getBoundingClientRect(), thumbSrc: thumb.currentSrc }
+                      : null);
+                    setLightboxIdx(idx);
                   }}
                 >
-                  <img
+                  <DevelopImg
+                    key={img.image_path}
+                    fresh={freshNumbers.has(image_number)}
+                    ref={(el: HTMLImageElement | null) => {
+                      if (el) thumbRefs.current.set(image_number, el);
+                      else thumbRefs.current.delete(image_number);
+                    }}
                     src={(imageDisplayMode === 'original'
                       ? mangaImageUrl(img.image_path, isRegenerating ? Date.now() : imageVersions[image_number])
                       : mangaThumbUrl(img.image_path, 1280, isRegenerating ? Date.now() : imageVersions[image_number]))!}
@@ -1178,10 +1435,11 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
                 </div>
                 ) : (
                 <div className="relative rounded-none overflow-hidden border border-dashed border-gray-800 bg-gray-900/45 h-64 flex items-center justify-center">
+                  {generating && !isSkipped && <InkWash active={isCurrentGenerating} />}
                   <div className="absolute top-3 left-3 px-2 py-0.5 bg-black/50 rounded text-[10px] text-gray-400 font-mono">
                     {image_number}/{imageCount}
                   </div>
-                  <div className={`flex flex-col items-center gap-2 ${isSkipped ? 'text-amber-400' : 'text-gray-600'}`}>
+                  <div className={`relative flex flex-col items-center gap-2 ${isSkipped ? 'text-amber-400' : 'text-gray-600'}`}>
                     {isCurrentGenerating ? (
                       <ThinkingOrb state="working" size={32} theme="light" color="#c83e2b" />
                     ) : isSkipped ? (
@@ -1279,9 +1537,10 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
             {Array.from({ length: Math.max(activeImageCount - displayImages.length, 0) }, (_, i) => (
               <div
                 key={`placeholder-${i}`}
-                className="rounded-none border border-gray-800 bg-gray-900/50 h-64 flex items-center justify-center"
+                className="relative overflow-hidden rounded-none border border-gray-800 bg-gray-900/50 h-64 flex items-center justify-center"
               >
-                <div className="flex flex-col items-center gap-2 text-gray-700">
+                <InkWash active={false} />
+                <div className="relative flex flex-col items-center gap-2 text-gray-700">
                   <Loader2 size={24} className="animate-spin" />
                   <span className="text-xs">等待生成…</span>
                 </div>
@@ -1292,11 +1551,17 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
       </div>
 
       {/* Lightbox with scroll navigation */}
+      <AnimatePresence custom={lightboxExit}>
       {lightboxImg && (
-        <div
+        <motion.div
+          key="lightbox"
           ref={lightboxRef}
-          className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center cursor-pointer select-none"
-          onClick={() => setLightboxIdx(-1)}
+          initial={{ backgroundColor: 'rgba(0,0,0,0)' }}
+          animate={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
+          exit={{ backgroundColor: 'rgba(0,0,0,0)', transition: { duration: 0.28 } }}
+          transition={{ duration: 0.28 }}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center cursor-pointer select-none"
+          onClick={closeLightbox}
         >
           {/* Close */}
           <Glass
@@ -1304,7 +1569,7 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
             interactive
             className="absolute top-4 right-4 p-2 text-white z-10"
             style={{ borderRadius: '50%' }}
-            onClick={(e) => { e.stopPropagation(); setLightboxIdx(-1); }}
+            onClick={(e) => { e.stopPropagation(); closeLightbox(); }}
             role="button"
             tabIndex={0}
             aria-label="关闭"
@@ -1335,14 +1600,51 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
               <ChevronUp size={20} />
             </Glass>
           )}
-          {/* Image */}
-          <img
-            src={mangaImageUrl(lightboxImg.image_path, imageVersions[lightboxImg.image_number])}
-            alt={`Panel ${lightboxImg.image_number}`}
-            className="max-w-[90%] max-h-[75vh] object-contain rounded-lg transition-transform duration-100"
-            style={{ transform: `scale(${lightboxZoom})` }}
-            onClick={(e) => e.stopPropagation()}
-          />
+          {/* Image：从缩略图位置放大出来；翻页后的图直接淡入 */}
+          {lightboxOrigin && lightboxOrigin.number === lightboxImg.image_number ? (
+            <motion.div
+              key={`origin-${lightboxImg.image_number}`}
+              custom={lightboxExit}
+              variants={{ exit: (target: Record<string, number>) => ({ ...target, transition: LIGHTBOX_SPRING }) }}
+              initial={flipFromRect(lightboxOrigin.rect, lightboxOrigin.ratio)}
+              animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+              exit="exit"
+              transition={LIGHTBOX_SPRING}
+              style={lightboxBox(lightboxOrigin.ratio)}
+              className="relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="h-full w-full transition-transform duration-100"
+                style={{ transform: `scale(${lightboxZoom})` }}
+              >
+                {/* 先用已经加载好的缩略图垫底，原图到了盖上去，放大过程中不会是空白 */}
+                <img
+                  src={lightboxOrigin.thumbSrc || undefined}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 h-full w-full object-contain rounded-lg"
+                />
+                <img
+                  src={mangaImageUrl(lightboxImg.image_path, imageVersions[lightboxImg.image_number])}
+                  alt={`Panel ${lightboxImg.image_number}`}
+                  className="absolute inset-0 h-full w-full object-contain rounded-lg"
+                />
+              </div>
+            </motion.div>
+          ) : (
+            <motion.img
+              key={`nav-${lightboxImg.image_number}`}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: lightboxZoom }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              transition={{ opacity: { duration: 0.22 }, scale: { duration: 0.1 } }}
+              src={mangaImageUrl(lightboxImg.image_path, imageVersions[lightboxImg.image_number])}
+              alt={`Panel ${lightboxImg.image_number}`}
+              className="max-w-[90%] max-h-[75vh] object-contain rounded-lg"
+              onClick={(e) => e.stopPropagation()}
+            />
+          )}
           {/* Nav down */}
           {lightboxIdx < displayImages.length - 1 && (
             <Glass
@@ -1358,8 +1660,9 @@ export default function MangaPanel({ chapter, onChapterRefresh, settingsOpen, on
               <ChevronDown size={20} />
             </Glass>
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Reference images management modal */}
       {/* 漫画设置：原来散在面板顶部的那排控件 */}
